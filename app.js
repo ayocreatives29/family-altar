@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 5; // shown in Settings, so we can tell which version a phone has
+const BUILD = 6; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -229,12 +229,12 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-/* ---------------- The 10-minute prayer timer ---------------- */
+/* ---------------- The 5-minute prayer timer ---------------- */
 // One timer at a time. A running timer is kept as an end time, so it stays right if the phone sleeps.
-const PRAY_MS = 10 * 60e3, RING = 150.8;
+const PRAY_MIN = 5, PRAY_MS = PRAY_MIN * 60e3, RING = 150.8;
 let audioCtx, wake, justDone = null;
 const timerFor = (id) => (S.timer && S.timer.id === id ? S.timer : null);
-const leftOf = (t) => (!t ? PRAY_MS : t.end ? Math.max(0, t.end - Date.now()) : t.left);
+const leftOf = (t) => Math.min(PRAY_MS, !t ? PRAY_MS : t.end ? Math.max(0, t.end - Date.now()) : t.left);
 const fmtLeft = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
 function chime() {
   try {
@@ -254,7 +254,7 @@ async function keepAwake(on) {
 function startTimer(id) {
   const t = timerFor(id);
   if (t && t.end) return;
-  S.timer = { id, end: Date.now() + (t ? t.left : PRAY_MS) };
+  S.timer = { id, end: Date.now() + (t ? leftOf(t) : PRAY_MS) };
   save();
   // Start the sound system on this tap, so the chime is allowed to play later. Sound and
   // keeping the screen on are extras: the timer must run even where a phone refuses them.
@@ -283,13 +283,74 @@ function completeTimer(id) {
   const day = dkey(); if (!S.log[day]) S.log[day] = [];
   S.log[day].push(id);
   S.timer = null; save(); keepAwake(false);
-  if (!document.hidden) chime();
+  if (!document.hidden) { chime(); celebrate(); }
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   const [tab, cur, sub] = hashParts();
   if (tab === 'pray' && cur === id && !sub) { justDone = id; route(); return; }
-  const p = prayersAll().find((x) => x.id === id);
-  toast(`10 minutes of prayer done${p?.ref ? ': ' + p.ref : ''}. Amen.`);
   if ((tab === 'today' || tab === 'pray') && !sub && cur !== 'new') route();
+}
+
+/* ---------------- The celebration when a prayer time ends ----------------
+   Like an iMessage screen effect: gold sparks burst out, confetti falls through the screen,
+   and the declaration rises in the middle. Tap anywhere to close it early. */
+function celebrate() {
+  $('.splash')?.remove();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = document.createElement('div');
+  el.className = 'splash'; el.setAttribute('role', 'status');
+  el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="splash-text">
+    <p class="splash-big">So shall it be</p><p class="splash-small">in Jesus’ name</p></div>`;
+  document.body.append(el);
+  const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 550); };
+  el.onclick = close;
+  setTimeout(close, reduce ? 2800 : 4400);
+  if (reduce) return;
+
+  const cv = $('canvas', el), ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  const PAPER = ['#EBC064', '#F5D78A', '#FFFFFF', '#A9B6FF', '#5B6AD0', '#F2A7B8'];
+  const parts = [];
+  const burst = (x, y, n, power) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = power * (0.35 + Math.random() * 0.65);
+      parts.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, r: 1.2 + Math.random() * 2.4,
+        c: i % 4 ? '#F5D78A' : '#FFFFFF', life: 1, fade: 0.007 + Math.random() * 0.009 });
+    }
+  };
+  burst(W / 2, H * 0.42, 110, 11);
+  for (let i = 0; i < 150; i++) {
+    parts.push({ k: 'paper', x: Math.random() * W, y: -20 - Math.random() * H * 0.9, vx: (Math.random() - 0.5) * 1.6, vy: 2.2 + Math.random() * 2.8,
+      w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.28,
+      sway: Math.random() * 6.3, c: PAPER[i % PAPER.length], life: 1 });
+  }
+  setTimeout(() => el.isConnected && burst(W * 0.24, H * 0.26, 60, 8), 650);
+  setTimeout(() => el.isConnected && burst(W * 0.78, H * 0.3, 60, 8), 1100);
+  const t0 = performance.now();
+  const frame = (now) => {
+    if (!el.isConnected) return;
+    const t = (now - t0) / 1000;
+    ctx.clearRect(0, 0, W, H);
+    for (const p of parts) {
+      if (p.life <= 0) continue;
+      if (p.k === 'spark') {
+        p.vx *= 0.965; p.vy = p.vy * 0.965 + 0.11; p.x += p.vx; p.y += p.vy; p.life -= p.fade;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      } else {
+        p.x += p.vx + Math.sin(t * 3 + p.sway) * 0.7; p.y += p.vy; p.rot += p.vr;
+        if (t > 3.2) p.life -= 0.03;
+        const flip = Math.abs(Math.cos(p.rot * 1.7));   // paper turning over as it falls
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, (-p.h / 2) * flip, p.w, p.h * flip + 0.8);
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 setInterval(tickTimer, 500);
 
@@ -320,13 +381,13 @@ function viewToday(v) {
           <p class="snip">${esc(next.text)}</p>
           <a class="btn lamp block" href="#/pray/${encodeURIComponent(next.id)}">${active
             ? `${S.timer.end ? 'Continue praying' : 'Paused'} · <span class="t-left" data-id="${esc(next.id)}">${fmtLeft(leftOf(S.timer))}</span>`
-            : 'Pray for 10 minutes'}</a>`
+            : `Pray for ${PRAY_MIN} minutes`}</a>`
         : `<h2 class="h2">All ${all.length} prayers prayed today</h2>
           <p class="muted">Thank God for today. You can pray any of them again.</p>
           <a class="btn block" href="#/pray">Open prayers</a>`}
       </section>
       <a class="btn block" href="#/journal/new">Write in the journal</a>
-      <p class="tally">${total ? `On this phone you have prayed ${total} ${total === 1 ? 'time' : 'times'} over ${days} ${days === 1 ? 'day' : 'days'}.` : 'Each 10 minutes you pray will be counted here.'}</p>
+      <p class="tally">${total ? `On this phone you have prayed ${total} ${total === 1 ? 'time' : 'times'} over ${days} ${days === 1 ? 'day' : 'days'}.` : `Each ${PRAY_MIN} minutes you pray will be counted here.`}</p>
     </div>`;
   paintSky($('#sky'));
   timers.push(setInterval(() => $('#sky') && paintSky($('#sky')), 60e3));
@@ -337,7 +398,7 @@ function viewToday(v) {
 function viewPrayers(v) {
   const all = prayersAll(), done = prayedToday();
   const n = all.filter((p) => done.has(p.id)).length;
-  v.innerHTML = pageTop('Prayers', { lede: `Open a prayer and pray it for 10 minutes. ${n} of ${all.length} prayed today.` }) + `<div class="page">
+  v.innerHTML = pageTop('Prayers', { lede: `Open a prayer and pray it for ${PRAY_MIN} minutes. ${n} of ${all.length} prayed today.` }) + `<div class="page">
     ${updateBanner()}
     <div class="list">${all.map((p, i) => {
       const t = timerFor(p.id), last = lastPrayed(p.id);
@@ -372,7 +433,7 @@ function dockHtml(id) {
   return `<svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="track" cx="28" cy="28" r="24"/>
       <circle class="prog" data-id="${esc(id)}" cx="28" cy="28" r="24" transform="rotate(-90 28 28)" stroke-dasharray="${RING}" stroke-dashoffset="${RING * leftOf(t) / PRAY_MS}"/></svg>
     <div class="dock-time"><span class="time t-left" data-id="${esc(id)}" role="timer">${fmtLeft(leftOf(t))}</span>
-      <span class="lbl">${state === 'idle' ? '10 minutes of prayer' : `${state === 'running' ? 'Praying' : 'Paused'} · <button data-act="reset">Reset</button>`}</span></div>
+      <span class="lbl">${state === 'idle' ? `${PRAY_MIN} minutes of prayer` : `${state === 'running' ? 'Praying' : 'Paused'} · <button data-act="reset">Reset</button>`}</span></div>
     <button class="btn${state === 'running' ? '' : ' lamp'}" data-act="${state === 'running' ? 'pause' : 'start'}">${state === 'idle' ? 'Start' : state === 'running' ? 'Pause' : 'Resume'}</button>`;
 }
 function viewPrayer(v, id) {
@@ -410,7 +471,7 @@ function viewPrayer(v, id) {
 function viewDone(v, p, next) {
   v.innerHTML = `<div class="flow done"><div class="glow"></div>
     <h2>Amen.</h2>
-    <p class="lede">You prayed for 10 minutes${p.ref ? ` over ${esc(p.ref)}` : ''}.</p>
+    <p class="lede">You prayed for ${PRAY_MIN} minutes${p.ref ? ` over ${esc(p.ref)}` : ''}.</p>
     <label class="field"><span>Anything you prayed or sensed? (optional)</span>
       <textarea id="note" class="short" placeholder="It will be kept in your journal."></textarea></label>
     <div class="flow-nav"><button class="btn primary" data-go="#/pray">Back to prayers</button><button class="btn" data-go="#/today">Go to Today</button></div>
