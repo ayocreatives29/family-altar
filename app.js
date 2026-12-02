@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 8; // shown in Settings, so we can tell which version a phone has
+const BUILD = 9; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -355,7 +355,36 @@ function celebrate() {
 setInterval(tickTimer, 500);
 
 /* ---------------- Today ---------------- */
+/* ---------------- December: Christmas and our month of laughter ---------------- */
+const isFestive = (d = new Date()) => d.getMonth() === 11;
+// A string of fairy lights hung in two swags across the top of the sky.
+function festiveLights() {
+  const N = 17, COLS = ['gold', 'red', 'green', 'white'];
+  let bulbs = '';
+  for (let i = 0; i < N; i++) {
+    const x = 2 + (i / (N - 1)) * 96, swag = ((x - 2) / 96 * 2) % 1;
+    const y = 6 + Math.sin(Math.PI * swag) * 16;
+    bulbs += `<i class="${COLS[i % 4]}" style="left:${x.toFixed(2)}%;top:${y.toFixed(1)}px;--d:${((i * 0.37) % 2.4).toFixed(2)}s"></i>`;
+  }
+  return `<div class="sky-lights" aria-hidden="true"><svg viewBox="0 0 100 30" preserveAspectRatio="none">
+    <path d="M0 4 Q25 28 50 4 T100 4" /></svg>${bulbs}</div>`;
+}
+function christmasCard(d = new Date()) {
+  const day25 = d.getDate() === 25;
+  return `<section class="card xmas" aria-label="Merry Christmas">
+    <svg class="xmas-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.9 6.5 7.1.7-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.7z"/></svg>
+    <p class="xmas-title">Merry Christmas</p>
+    <p class="xmas-sub">${day25 ? 'Today we celebrate the birth of Jesus' : 'and Season’s Greetings'}</p>
+    <svg class="xmas-holly" viewBox="0 0 60 16" aria-hidden="true"><path class="leaf" d="M30 8c-5-6-13-6-19-3 3 1 3 4 1 5 6 2 13 1 18-2zM30 8c5-6 13-6 19-3-3 1-3 4-1 5-6 2-13 1-18-2z"/>
+      <circle cx="27" cy="9.5" r="2.4"/><circle cx="33" cy="9.5" r="2.4"/><circle cx="30" cy="5.6" r="2.4"/></svg>
+    <p class="xmas-laugh">December is our month of laughter</p>
+    <p class="xmas-verse">“Then our mouth was filled with laughter, And our tongue with singing.”</p>
+    <p class="xmas-ref">Psalm 126:2 · NKJV</p>
+  </section>`;
+}
+
 function viewToday(v) {
+  const festive = isFestive();
   const all = prayersAll(), done = prayedToday();
   const active = S.timer && all.find((p) => p.id === S.timer.id);
   const next = active || all.find((p) => !done.has(p.id));
@@ -363,14 +392,16 @@ function viewToday(v) {
   const days = Object.values(S.log).filter((a) => a.length).length;
   const total = Object.values(S.log).reduce((s, a) => s + a.length, 0);
   v.innerHTML = `
-    <header class="sky" id="sky">
+    <header class="sky${festive ? ' festive' : ''}" id="sky">
       <div class="sky-stars"></div><div class="sky-lamp"></div><div class="sky-water"><div class="sky-glint"></div></div>
+      ${festive ? festiveLights() : ''}
       <div class="sky-text"><p class="sky-date">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 class="sky-greet">${esc(greeting())}</h1></div>
       <a class="icon-btn sky-gear" href="#/settings" aria-label="Settings">${ICON.gear}</a>
     </header>
     <div class="page">
       ${updateBanner()}
+      ${festive ? christmasCard() : ''}
       ${C.word ? `<section class="card word"><p class="eyebrow">Our prophetic word</p>
         <p class="word-text">“${esc(C.word.text)}”</p><p class="ref">${esc(C.word.ref)}</p></section>` : ''}
       ${C.statement?.text ? `<section class="card word"><p class="eyebrow">Our declaration</p>

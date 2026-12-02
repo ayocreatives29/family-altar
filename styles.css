@@ -164,6 +164,41 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes shimmer { 0%, 100% { transform: translateX(-50%) scaleX(1); } 50% { transform: translateX(-50%) scaleX(1.25); } }
 
+/* ---------- December: fairy lights and the Christmas card ---------- */
+.sky.festive .sky-text { top: calc(var(--safe-t) + 46px); }
+.sky-lights { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 2px); height: 40px; z-index: 1; pointer-events: none; }
+.sky-lights svg { position: absolute; left: 0; top: 2px; width: 100%; height: 30px; overflow: visible; }
+.sky-lights path { fill: none; stroke: rgba(30, 36, 50, .55); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.sky-lights i { position: absolute; width: 8px; height: 12px; margin-left: -4px; border-radius: 50% 50% 46% 46% / 40% 40% 60% 60%;
+  background: var(--c); box-shadow: 0 0 8px 2px var(--c), 0 0 18px 4px color-mix(in srgb, var(--c) 45%, transparent);
+  animation: twinkle 2.4s ease-in-out var(--d) infinite; }
+.sky-lights i::before { content: ""; position: absolute; left: 1.5px; top: -3px; width: 5px; height: 4px; border-radius: 1px; background: #3A3F4C; }
+.sky-lights i.gold { --c: #FFD36A; } .sky-lights i.red { --c: #FF5A5F; } .sky-lights i.green { --c: #5FE08A; } .sky-lights i.white { --c: #FFF7E8; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+.xmas { position: relative; overflow: hidden; text-align: center; color: #FFF6E6; padding: 26px 20px 22px;
+  background: radial-gradient(120% 90% at 50% 0%, #A3263A 0%, #741729 52%, #4C0E1D 100%);
+  box-shadow: inset 0 0 0 1px rgba(242, 200, 106, .55), inset 0 0 0 5px #6A1425, inset 0 0 0 6px rgba(242, 200, 106, .35), 0 10px 30px -16px rgba(76, 14, 29, .8); }
+/* a scatter of gold specks, glittering slowly */
+.xmas::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .7; animation: glitter 4s ease-in-out infinite;
+  background:
+    radial-gradient(1.6px 1.6px at 12% 18%, #F2C86A 50%, transparent 51%), radial-gradient(1.2px 1.2px at 22% 64%, #FFF1C9 50%, transparent 51%),
+    radial-gradient(2px 2px at 84% 22%, #F2C86A 50%, transparent 51%), radial-gradient(1.2px 1.2px at 74% 70%, #FFF1C9 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 92% 52%, #F2C86A 50%, transparent 51%), radial-gradient(1.2px 1.2px at 6% 44%, #FFF1C9 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 36% 88%, #F2C86A 50%, transparent 51%), radial-gradient(1.2px 1.2px at 63% 90%, #FFF1C9 50%, transparent 51%); }
+@keyframes glitter { 0%, 100% { opacity: .75; } 50% { opacity: .3; } }
+.xmas > * { position: relative; }
+.xmas p { margin: 0; }
+.xmas-star { width: 30px; height: 30px; fill: #F2C86A; filter: drop-shadow(0 0 8px rgba(242, 200, 106, .9)); margin: 0 auto 6px; display: block; }
+.xmas-title { font: italic 500 40px/1.05 var(--f-serif); color: #FFF3D6; letter-spacing: -.01em; text-shadow: 0 2px 14px rgba(0, 0, 0, .3); }
+.card.xmas .xmas-sub { margin-top: 6px; font: 600 13px/1.3 var(--f-ui); letter-spacing: .16em; text-transform: uppercase; color: #F2C86A; }
+.xmas-holly { width: 64px; height: 18px; margin: 14px auto 12px; display: block; }
+.xmas-holly .leaf { fill: #3FA86A; }
+.xmas-holly circle { fill: #FF5A5F; }
+.card.xmas .xmas-laugh { font: 700 23px/1.25 var(--f-display); color: #FFFFFF; text-wrap: balance; }
+.card.xmas .xmas-verse { margin-top: 10px; font: italic 17px/1.5 var(--f-serif); color: rgba(255, 243, 214, .9); }
+.card.xmas .xmas-ref { margin-top: 6px; font: 600 12px/1.3 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: #F2C86A; }
+
 .word { background: var(--lamp-soft); box-shadow: none; }
 .word-text { margin: 0 0 8px; font: 500 24px/1.35 var(--f-serif); letter-spacing: -.005em; }
 .ref { font-family: var(--f-ui); font-size: 14px; font-weight: 600; color: var(--lamp); margin: 0; }
