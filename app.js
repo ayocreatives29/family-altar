@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 9; // shown in Settings, so we can tell which version a phone has
+const BUILD = 10; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -478,6 +478,7 @@ function viewPrayer(v, id) {
       ${p.readAll ? `<a class="link read-all" href="${bgUrl(p.readAll)}" target="_blank" rel="noopener">Read all of ${esc(p.readAll)} (NKJV)</a>` : ''}
       <h1 class="pray-title">${esc(p.title)}</h1>
       ${p.tag ? `<p class="pref">${esc(p.tag)}</p>` : ''}
+      ${p.note ? `<p class="pray-note">${esc(p.note)}</p>` : ''}
       <p class="pray-text">${esc(p.text)}</p>
       <div class="pray-meta">${done ? `<span class="done-chip">${ICON.tick}Prayed today</span>` : '<span></span>'}
         <a class="link" href="#/pray/${encodeURIComponent(id)}/edit">Edit prayer</a></div>
