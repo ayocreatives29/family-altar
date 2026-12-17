@@ -249,9 +249,24 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .oval figcaption .ver { font-weight: 600; opacity: .8; }
 .oval.bare { padding: 22px 15%; }
 /* ---------- Thanksgiving: Shiloh 2026 recordings ---------- */
-.tfeature { display: block; text-decoration: none; color: inherit; background: var(--surface); border-radius: var(--r); overflow: hidden; margin: 0 0 6px;
+.tfeature { display: block; background: var(--surface); border-radius: var(--r); overflow: hidden; margin: 0 0 6px; padding-bottom: 14px;
   box-shadow: inset 0 0 0 1.5px var(--lamp), 0 10px 28px -16px rgba(23, 29, 58, .45); }
-.tfeature .tbody { display: block; padding: 14px 16px 16px; }
+.tfeature-link { display: block; text-decoration: none; color: inherit; }
+.tfeature .tbody { display: block; padding: 14px 16px 4px; }
+.tfeature .tchips { padding: 0 14px; }
+.tchips-h { margin: 8px 16px 8px; font: 700 12px/1.3 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--lamp); }
+/* One tap to the singing: gold pills that open the video at that moment */
+.tchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tchip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 5px 11px 5px 8px; border-radius: 99px; text-decoration: none;
+  background: var(--lamp-soft); color: var(--ink); font: 500 14px/1.2 var(--f-ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent); }
+.tchip svg { width: 14px; height: 14px; fill: var(--lamp); flex: none; }
+.tchip b { font-weight: 700; color: var(--lamp); font-variant-numeric: tabular-nums; }
+.tchip:active { transform: scale(.97); }
+.tsession { background: var(--surface); border-radius: 16px; padding: 8px 8px 10px; margin: 0 0 10px; }
+.tsession .trow { background: none; padding: 0; margin: 0 0 8px; }
+.tsession .tchips { padding: 0 2px; }
+.tnote { margin: 0 4px; font-size: 14px; color: var(--muted); }
+.tlede { margin: -4px 4px 12px; font-size: 15px; }
 .tfeature .h2 { display: block; margin: 2px 0 4px; }
 .tthumb { position: relative; display: block; flex: none; width: 112px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
 .tthumb.big { width: 100%; border-radius: 0; }

@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 12; // shown in Settings, so we can tell which version a phone has
+const BUILD = 13; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -565,28 +565,50 @@ function viewDone(v, p, next, o = {}) {
 }
 
 /* ---------------- Thanksgiving ----------------
-   The official Shiloh 2026 recordings from Living Faith Church Worldwide (youtube.com/@lfcww). */
+   The official Shiloh 2026 recordings from Living Faith Church Worldwide (youtube.com/@lfcww).
+   `praise` lists where the singing and dancing is, as [seconds into the video, label]. The times
+   come from YouTube's own section headings for each recording and the stretches its transcript
+   marks as music. Victory Celebration Night has no transcript, so it has no markers. */
 const SHILOH = {
   title: 'Shiloh 2026: Far Above', where: 'Faith Tabernacle, Canaanland, Ota',
   days: [
-    { day: 1, date: 'Tuesday 8 December', sessions: [{ name: 'Opening Night Session', id: '9Pq2UjWVQ2k', len: '2 hr 53 min' }] },
+    { day: 1, date: 'Tuesday 8 December', sessions: [{ name: 'Opening Night Session', id: '9Pq2UjWVQ2k', len: '2 hr 53 min',
+      praise: [[339, 'Praise & worship'], [1602, 'Shiloh hymn'], [2313, 'Musical ministrations'], [4310, 'Offering & praise']] }] },
     { day: 2, date: 'Wednesday 9 December', sessions: [
-      { name: 'Shiloh Prayer Hour', id: 'GE1hJr8mm28', len: '1 hr 8 min' },
-      { name: 'Hour of Visitation', id: 'FuxQdHup0hA', len: '4 hr 6 min' },
-      { name: 'Encounter Night', id: 'mTx-TunVqKE', len: '2 hr 37 min' }] },
+      { name: 'Shiloh Prayer Hour', id: 'GE1hJr8mm28', len: '1 hr 8 min',
+        praise: [[326, 'Praise & worship'], [1740, 'Singing'], [2160, 'Singing'], [3025, 'Thanksgiving & celebration']] },
+      { name: 'Hour of Visitation', id: 'FuxQdHup0hA', len: '4 hr 6 min',
+        praise: [[360, 'Praise & worship'], [1438, 'Congregational hymn'], [4260, 'Singing'], [8520, 'Singing']] },
+      { name: 'Encounter Night', id: 'mTx-TunVqKE', len: '2 hr 37 min',
+        praise: [[457, 'Choir'], [676, 'Extended worship'], [1730, 'Hymn'], [2392, 'Choir & high praise'], [4384, 'High praise']] }] },
     { day: 3, date: 'Thursday 10 December', sessions: [
-      { name: 'Shiloh Prayer Hour', id: '_xwS1cKdtSw', len: '1 hr 2 min' },
-      { name: 'Hour of Visitation', id: 'aCwU--CmQ7s', len: '3 hr 39 min' },
-      { name: 'Encounter Night', id: 'j07tkaBVUSc', len: '2 hr 44 min' }] },
+      { name: 'Shiloh Prayer Hour', id: '_xwS1cKdtSw', len: '1 hr 2 min',
+        praise: [[351, 'Praise & worship'], [1680, 'Singing'], [2640, 'Singing'], [3337, 'Closing worship']] },
+      { name: 'Hour of Visitation', id: 'aCwU--CmQ7s', len: '3 hr 39 min',
+        praise: [[209, 'Choir'], [426, 'Thanksgiving & worship'], [1380, 'Hymn'], [4140, 'Singing'], [8156, 'Choir']] },
+      { name: 'Encounter Night', id: 'j07tkaBVUSc', len: '2 hr 44 min',
+        praise: [[456, 'Choir & praise'], [1763, 'Hymns'], [2470, 'Worship'], [4360, 'Special music']] }] },
     { day: 4, date: 'Friday 11 December', sessions: [
-      { name: 'Early morning session', id: 'sQYW1cdmQu8', len: '1 hr 4 min' },
-      { name: 'Hour of Visitation', id: 'YEEg_thSRnU', len: '3 hr 28 min' },
-      { name: 'Victory Celebration Night', id: 'T7wAkg4aTjE', len: '2 hr 46 min' }] },
-    { day: 5, date: 'Saturday 12 December', sessions: [{ name: 'Impartation Service', id: 'XytSMvo4Kak', len: '5 hr 24 min' }] },
-    { day: 6, date: 'Sunday 13 December', sessions: [{ name: 'Thanksgiving Service', id: 'QjQY33X_AN0', len: '6 hr 43 min' }] },
+      { name: 'Early morning session', id: 'sQYW1cdmQu8', len: '1 hr 4 min',
+        praise: [[295, 'Worship & choir'], [1500, 'Singing'], [2340, 'Singing'], [3240, 'Singing']] },
+      { name: 'Hour of Visitation', id: 'YEEg_thSRnU', len: '3 hr 28 min',
+        praise: [[402, 'Praise & worship'], [1582, 'Hymn'], [4347, 'Praise'], [5644, 'Praise & worship']] },
+      { name: 'Victory Celebration Night', id: 'T7wAkg4aTjE', len: '2 hr 46 min', note: 'The whole night is praise and celebration' }] },
+    { day: 5, date: 'Saturday 12 December', sessions: [{ name: 'Impartation Service', id: 'XytSMvo4Kak', len: '5 hr 24 min',
+      praise: [[60, 'Opening worship'], [1628, 'Hymn'], [2293, 'Choir'], [4062, 'Praise']] }] },
+    { day: 6, date: 'Sunday 13 December', sessions: [{ name: 'Thanksgiving Service', id: 'QjQY33X_AN0', len: '6 hr 43 min',
+      praise: [[420, 'Opening praise'], [1038, 'Hymn'], [2385, 'Thanksgiving offering'], [2620, 'Choir & praise'], [6720, '2nd service praise'],
+        [10231, '3rd service choir & praise'], [13500, 'Praise & dance'], [16020, 'Praise & dance'], [18300, 'Praise & dance'], [21300, 'Final celebration']] }] },
   ],
 };
-const ytUrl = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+const ytUrl = (id, at) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${at ? `&t=${at}s` : ''}`;
+const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}` : `${Math.floor(s / 60)}`) + `:${pad(s % 60)}`;
+// One tap on a chip opens the recording straight at that song.
+function praiseChips(s) {
+  if (!s.praise?.length) return s.note ? `<p class="tnote">${esc(s.note)}</p>` : '';
+  return `<div class="tchips" role="list" aria-label="Singing and dancing in ${esc(s.name)}">${s.praise.map(([at, label]) =>
+    `<a class="tchip" role="listitem" href="${ytUrl(s.id, at)}" target="_blank" rel="noopener">${PLAY}<b>${clock(at)}</b> ${esc(label)}</a>`).join('')}</div>`;
+}
 const ytThumb = (id, size = 'mqdefault') => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/${size}.jpg`;
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 function viewThanks(v) {
@@ -596,18 +618,24 @@ function viewThanks(v) {
     <figure class="kbasis"><blockquote>Enter into His gates with thanksgiving, And into His courts with praise. Be thankful to Him, and bless His name.</blockquote>
       <figcaption>Psalm 100:4 · NKJV</figcaption></figure>
 
-    <a class="tfeature" href="${ytUrl(final.id)}" target="_blank" rel="noopener">
-      <span class="tthumb big"><img src="${ytThumb(final.id, 'hqdefault')}" alt="" loading="lazy"><span class="tplay">${PLAY}</span></span>
-      <span class="tbody"><span class="pref">Final day · Day ${sunday.day} · ${esc(sunday.date)}</span>
-        <span class="h2">Sunday ${esc(final.name)}</span>
-        <span class="meta">${esc(SHILOH.title)} · ${esc(final.len)} · Watch on YouTube</span></span>
-    </a>
+    <div class="tfeature">
+      <a class="tfeature-link" href="${ytUrl(final.id)}" target="_blank" rel="noopener">
+        <span class="tthumb big"><img src="${ytThumb(final.id, 'hqdefault')}" alt="" loading="lazy"><span class="tplay">${PLAY}</span></span>
+        <span class="tbody"><span class="pref">Final day · Day ${sunday.day} · ${esc(sunday.date)}</span>
+          <span class="h2">Sunday ${esc(final.name)}</span>
+          <span class="meta">${esc(SHILOH.title)} · ${esc(final.len)} · Watch on YouTube</span></span>
+      </a>
+      <p class="tchips-h">Go straight to the singing and dancing</p>
+      ${praiseChips(final)}
+    </div>
 
     <h2 class="section-h">${esc(SHILOH.title)} · worship sessions</h2>
+    <p class="lede tlede">Tap a time to open that session right where the singing starts.</p>
     ${earlier.map((d) => `<div class="tday"><p class="tday-h"><span>Day ${d.day}</span> ${esc(d.date)}</p>
-      ${d.sessions.map((s) => `<a class="trow" href="${ytUrl(s.id)}" target="_blank" rel="noopener">
+      ${d.sessions.map((s) => `<div class="tsession"><a class="trow" href="${ytUrl(s.id)}" target="_blank" rel="noopener">
         <span class="tthumb"><img src="${ytThumb(s.id)}" alt="" loading="lazy"><span class="tplay">${PLAY}</span></span>
-        <span class="tbody"><span class="h3">${esc(s.name)}</span><span class="meta">${esc(s.len)}</span></span></a>`).join('')}</div>`).join('')}
+        <span class="tbody"><span class="h3">${esc(s.name)}</span><span class="meta">${esc(s.len)} · from the start</span></span></a>
+        ${praiseChips(s)}</div>`).join('')}</div>`).join('')}
 
     <a class="btn block" href="#/journal/new" style="margin-top:18px">Write what I’m thankful for</a>
     <p class="tally">Official recordings from Living Faith Church Worldwide on YouTube · ${esc(SHILOH.where)}</p>
