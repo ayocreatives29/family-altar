@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 11; // shown in Settings, so we can tell which version a phone has
+const BUILD = 12; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,9 +27,18 @@ function loadState() { try { return JSON.parse(localStorage.getItem(STORE)) || {
 const S = loadState();
 const DEFAULTS = {
   who: '', journal: [], log: {}, timer: null, drafts: {}, prayerEdits: {}, userPrayers: [], lockOnOpen: false, kingdomTab: 'today',
+  theme: 'light',
   reminders: { morning: { on: true, time: '06:00' }, evening: { on: true, time: '21:00' } },
 };
 for (const [k, v] of Object.entries(DEFAULTS)) if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(v));
+// Bright by default; "dark" and "auto" (match the phone) are choices in Settings.
+function applyTheme() {
+  document.documentElement.dataset.theme = ['light', 'dark', 'auto'].includes(S.theme) ? S.theme : 'light';
+  const m = document.getElementById('themeColor');
+  if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#EEF0F5';
+}
+applyTheme();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch {}
 let saveTimer, wiped = false;
 function save() {
   clearTimeout(saveTimer);
@@ -57,15 +66,16 @@ async function decrypt(enc, pass) {
 /* ---------------- Sky (time of day) ---------------- */
 // Keyframes by hour: top, middle, horizon, water top, water bottom, lamp colour, ink.
 const SKY = [
-  [0,    '#060A1C', '#0C1430', '#18244A', '#101A38', '#070C1E', '#DCE2F0', '#fff'],
-  [4.5,  '#0A1026', '#18203F', '#2E3558', '#1C2444', '#0B1126', '#DCE2F0', '#fff'],
+  // Night is a lifted indigo with stars, not black.
+  [0,    '#1A2357', '#283476', '#3D4B8E', '#2B3770', '#1A2455', '#E6EAF8', '#fff'],
+  [4.5,  '#1E2860', '#2E3A7C', '#4A5594', '#313D78', '#1D275A', '#E6EAF8', '#fff'],
   [6,    '#1C2248', '#6B5A80', '#EBA874', '#5B5872', '#1E2740', '#FFD28A', '#fff'],
   [8,    '#6F9FC6', '#B7CFE0', '#F2E6CF', '#7F9FB6', '#3F6480', '#FFEFC2', '#141B38'],
   [12,   '#5F97C2', '#A6C8DE', '#E6ECF0', '#789FB8', '#3A6384', '#FFF7DC', '#141B38'],
   [16.5, '#5F8CB9', '#B4C8D8', '#EEDFC4', '#7A98AE', '#3B5C7A', '#FFE2A8', '#141B38'],
   [18.5, '#2A2C5A', '#A1617E', '#F1A565', '#6A546C', '#242644', '#FFBE78', '#fff'],
-  [20.5, '#0C1436', '#1E2850', '#3A446C', '#1D2648', '#0B122A', '#E3E6F4', '#fff'],
-  [24,   '#060A1C', '#0C1430', '#18244A', '#101A38', '#070C1E', '#DCE2F0', '#fff'],
+  [20.5, '#1E2A62', '#32407E', '#4C5A92', '#33407A', '#1E295C', '#EBEEF8', '#fff'],
+  [24,   '#1A2357', '#283476', '#3D4B8E', '#2B3770', '#1A2455', '#E6EAF8', '#fff'],
 ];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -225,6 +235,7 @@ function route() {
     pray: id === 'new' ? (el) => viewPrayerForm(el, null) : id && sub === 'edit' ? (el) => viewPrayerForm(el, id) : id ? (el) => viewPrayer(el, id) : viewPrayers,
     journal: id === 'new' ? viewNewEntry : id ? (el) => viewEntry(el, id) : viewJournal,
     kingdom: id === 'p' && sub ? (el) => viewKingdomPoint(el, sub, from) : id === 'c' && sub ? (el) => viewKingdomCategory(el, sub) : viewKingdom,
+    thanks: viewThanks,
   };
   v.innerHTML = '';
   (views[tab] || viewToday)(v);
@@ -553,6 +564,56 @@ function viewDone(v, p, next, o = {}) {
   });
 }
 
+/* ---------------- Thanksgiving ----------------
+   The official Shiloh 2026 recordings from Living Faith Church Worldwide (youtube.com/@lfcww). */
+const SHILOH = {
+  title: 'Shiloh 2026: Far Above', where: 'Faith Tabernacle, Canaanland, Ota',
+  days: [
+    { day: 1, date: 'Tuesday 8 December', sessions: [{ name: 'Opening Night Session', id: '9Pq2UjWVQ2k', len: '2 hr 53 min' }] },
+    { day: 2, date: 'Wednesday 9 December', sessions: [
+      { name: 'Shiloh Prayer Hour', id: 'GE1hJr8mm28', len: '1 hr 8 min' },
+      { name: 'Hour of Visitation', id: 'FuxQdHup0hA', len: '4 hr 6 min' },
+      { name: 'Encounter Night', id: 'mTx-TunVqKE', len: '2 hr 37 min' }] },
+    { day: 3, date: 'Thursday 10 December', sessions: [
+      { name: 'Shiloh Prayer Hour', id: '_xwS1cKdtSw', len: '1 hr 2 min' },
+      { name: 'Hour of Visitation', id: 'aCwU--CmQ7s', len: '3 hr 39 min' },
+      { name: 'Encounter Night', id: 'j07tkaBVUSc', len: '2 hr 44 min' }] },
+    { day: 4, date: 'Friday 11 December', sessions: [
+      { name: 'Early morning session', id: 'sQYW1cdmQu8', len: '1 hr 4 min' },
+      { name: 'Hour of Visitation', id: 'YEEg_thSRnU', len: '3 hr 28 min' },
+      { name: 'Victory Celebration Night', id: 'T7wAkg4aTjE', len: '2 hr 46 min' }] },
+    { day: 5, date: 'Saturday 12 December', sessions: [{ name: 'Impartation Service', id: 'XytSMvo4Kak', len: '5 hr 24 min' }] },
+    { day: 6, date: 'Sunday 13 December', sessions: [{ name: 'Thanksgiving Service', id: 'QjQY33X_AN0', len: '6 hr 43 min' }] },
+  ],
+};
+const ytUrl = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+const ytThumb = (id, size = 'mqdefault') => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/${size}.jpg`;
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+function viewThanks(v) {
+  const sunday = SHILOH.days[SHILOH.days.length - 1], final = sunday.sessions[0];
+  const earlier = SHILOH.days.slice(0, -1);
+  v.innerHTML = pageTop('Thanksgiving') + `<div class="page">
+    <figure class="kbasis"><blockquote>Enter into His gates with thanksgiving, And into His courts with praise. Be thankful to Him, and bless His name.</blockquote>
+      <figcaption>Psalm 100:4 · NKJV</figcaption></figure>
+
+    <a class="tfeature" href="${ytUrl(final.id)}" target="_blank" rel="noopener">
+      <span class="tthumb big"><img src="${ytThumb(final.id, 'hqdefault')}" alt="" loading="lazy"><span class="tplay">${PLAY}</span></span>
+      <span class="tbody"><span class="pref">Final day · Day ${sunday.day} · ${esc(sunday.date)}</span>
+        <span class="h2">Sunday ${esc(final.name)}</span>
+        <span class="meta">${esc(SHILOH.title)} · ${esc(final.len)} · Watch on YouTube</span></span>
+    </a>
+
+    <h2 class="section-h">${esc(SHILOH.title)} · worship sessions</h2>
+    ${earlier.map((d) => `<div class="tday"><p class="tday-h"><span>Day ${d.day}</span> ${esc(d.date)}</p>
+      ${d.sessions.map((s) => `<a class="trow" href="${ytUrl(s.id)}" target="_blank" rel="noopener">
+        <span class="tthumb"><img src="${ytThumb(s.id)}" alt="" loading="lazy"><span class="tplay">${PLAY}</span></span>
+        <span class="tbody"><span class="h3">${esc(s.name)}</span><span class="meta">${esc(s.len)}</span></span></a>`).join('')}</div>`).join('')}
+
+    <a class="btn block" href="#/journal/new" style="margin-top:18px">Write what I’m thankful for</a>
+    <p class="tally">Official recordings from Living Faith Church Worldwide on YouTube · ${esc(SHILOH.where)}</p>
+  </div>`;
+}
+
 /* ---------------- Kingdom Advancement Prayers ----------------
    230 points in 8 categories from the church's intercessory guide (KJV). On day N of the month
    the family prays point N of every category; the 31st starts the rotation again at day 1. */
@@ -760,7 +821,11 @@ function viewSettings(v) {
   const r = S.reminders;
   v.innerHTML = pageTop('Settings', { back: '#/today' }) + `<div class="page">
     ${C.family?.length ? `<h2 class="section-h">Who is praying on this phone</h2>
-    <div class="seg" role="group" aria-label="Who is praying">${C.family.map((n) => `<button data-n="${esc(n)}" aria-pressed="${S.who === n}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <div class="seg" id="whoSeg" role="group" aria-label="Who is praying">${C.family.map((n) => `<button data-n="${esc(n)}" aria-pressed="${S.who === n}">${esc(n)}</button>`).join('')}</div>` : ''}
+
+    <h2 class="section-h">Appearance</h2>
+    <div class="seg" id="themeSeg" role="group" aria-label="Appearance">${[['light', 'Bright'], ['dark', 'Dark'], ['auto', 'Match my phone']].map(([k, label]) =>
+      `<button data-theme="${k}" aria-pressed="${(S.theme || 'light') === k}">${label}</button>`).join('')}</div>
 
     <h2 class="section-h">Daily reminders to pray</h2>
     <div class="card">
@@ -792,7 +857,8 @@ function viewSettings(v) {
     <p class="tally">Family Altar version ${BUILD}</p>
   </div>`;
 
-  $$('.seg button', v).forEach((b) => b.onclick = () => { S.who = b.dataset.n; save(); route(); toast(`This phone now greets ${S.who}`); });
+  $$('#whoSeg button', v).forEach((b) => b.onclick = () => { S.who = b.dataset.n; save(); route(); toast(`This phone now greets ${S.who}`); });
+  $$('#themeSeg button', v).forEach((b) => b.onclick = () => { S.theme = b.dataset.theme; save(); applyTheme(); route(); });
   for (const k of ['morning', 'evening']) {
     $('#t-' + k).onchange = (e) => { r[k].time = e.target.value || r[k].time; save(); };
     $('#on-' + k).onchange = (e) => { r[k].on = e.target.checked; save(); };

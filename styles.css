@@ -22,22 +22,40 @@
   --tab-h: 56px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  color-scheme: light dark;
+  color-scheme: light;
+}
+/* Bright is the default. Dark is a choice in Settings ("Dark", or "Match my phone"),
+   and even then it is a lifted indigo rather than near-black. */
+:root[data-theme="dark"] {
+  --bg: #1C2552;
+  --surface: #27316A;
+  --surface-2: #323D7D;
+  --ink: #F0F2FB;
+  --muted: #BCC3E6;
+  --line: rgba(240, 242, 251, .16);
+  --accent: #B9C4FF;
+  --accent-ink: #1C2552;
+  --lamp: #F0C76E;
+  --lamp-soft: #463C26;
+  --ember: #F0A08A;
+  --ember-soft: #4E3030;
+  color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0C1024;
-    --surface: #151B38;
-    --surface-2: #1F2749;
-    --ink: #E9EBF6;
-    --muted: #A0A8C8;
-    --line: rgba(233, 235, 246, .13);
-    --accent: #A9B6FF;
-    --accent-ink: #0C1024;
-    --lamp: #EBC064;
-    --lamp-soft: #2E2A1D;
-    --ember: #E58F77;
-    --ember-soft: #3A2520;
+  :root[data-theme="auto"] {
+    --bg: #1C2552;
+    --surface: #27316A;
+    --surface-2: #323D7D;
+    --ink: #F0F2FB;
+    --muted: #BCC3E6;
+    --line: rgba(240, 242, 251, .16);
+    --accent: #B9C4FF;
+    --accent-ink: #1C2552;
+    --lamp: #F0C76E;
+    --lamp-soft: #463C26;
+    --ember: #F0A08A;
+    --ember-soft: #4E3030;
+    color-scheme: dark;
   }
 }
 
@@ -230,6 +248,26 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .oval figcaption a { color: inherit; text-decoration: none; }
 .oval figcaption .ver { font-weight: 600; opacity: .8; }
 .oval.bare { padding: 22px 15%; }
+/* ---------- Thanksgiving: Shiloh 2026 recordings ---------- */
+.tfeature { display: block; text-decoration: none; color: inherit; background: var(--surface); border-radius: var(--r); overflow: hidden; margin: 0 0 6px;
+  box-shadow: inset 0 0 0 1.5px var(--lamp), 0 10px 28px -16px rgba(23, 29, 58, .45); }
+.tfeature .tbody { display: block; padding: 14px 16px 16px; }
+.tfeature .h2 { display: block; margin: 2px 0 4px; }
+.tthumb { position: relative; display: block; flex: none; width: 112px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.tthumb.big { width: 100%; border-radius: 0; }
+.tthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tplay { position: absolute; inset: 0; display: grid; place-items: center; }
+.tplay svg { width: 34px; height: 34px; padding: 8px; border-radius: 50%; fill: #fff; background: rgba(20, 24, 50, .55); }
+.tthumb.big .tplay svg { width: 58px; height: 58px; padding: 14px; background: rgba(148, 101, 15, .88); }
+.tday { margin: 0 0 14px; }
+.tday-h { margin: 0 4px 8px; font: 600 14px/1.3 var(--f-ui); color: var(--muted); }
+.tday-h span { color: var(--lamp); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; margin-right: 4px; }
+.trow { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; background: var(--surface); border-radius: 16px; padding: 8px; margin: 0 0 8px; }
+.trow .tbody { display: flex; flex-direction: column; min-width: 0; }
+.trow .h3 { margin: 0; font-size: 17px; }
+.tabbar a span { white-space: nowrap; }
+@media (max-width: 350px) { .tabbar a { font-size: 10px; } }
+
 /* ---------- Kingdom Advancement Prayers ---------- */
 .kbasis { margin: 0 0 16px; padding: 14px 16px; border-radius: 16px; background: var(--surface); text-align: center;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent); }
