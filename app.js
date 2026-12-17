@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 10; // shown in Settings, so we can tell which version a phone has
+const BUILD = 11; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +26,7 @@ const ICON = {
 function loadState() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
 const S = loadState();
 const DEFAULTS = {
-  who: '', journal: [], log: {}, timer: null, drafts: {}, prayerEdits: {}, userPrayers: [], lockOnOpen: false,
+  who: '', journal: [], log: {}, timer: null, drafts: {}, prayerEdits: {}, userPrayers: [], lockOnOpen: false, kingdomTab: 'today',
   reminders: { morning: { on: true, time: '06:00' }, evening: { on: true, time: '21:00' } },
 };
 for (const [k, v] of Object.entries(DEFAULTS)) if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(v));
@@ -97,7 +97,7 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200);
 }
-function bgUrl(ref) { return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref.replace('–', '-'))}&version=NKJV`; }
+function bgUrl(ref, ver = 'NKJV') { return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref.replace(/–/g, '-').replace(/ · /g, '; '))}&version=${ver}`; }
 function addJournal(entry) { S.journal.unshift({ id: uid(), date: new Date().toISOString(), ...entry }); }
 function pageTop(title, { back, backLabel = 'Back', lede, right = '' } = {}) {
   return `<header class="top"><div class="top-row">${back ? `<a class="back" href="${back}">${ICON.back}${esc(backLabel)}</a>` : '<span></span>'}${right}</div>
@@ -210,11 +210,12 @@ function startApp() {
 function route() {
   if (!C || (S.lockOnOpen && !unlocked) || (!S.who && C.family?.length)) return;
   clearTimers();
-  const [tab = 'today', id, sub] = hashParts();
-  if (justDone && !(tab === 'pray' && id === justDone)) justDone = null;
-  const inPrayer = tab === 'pray' && !!id;
+  const [tab = 'today', id, sub, from] = hashParts();
+  const shown = shownPrayerId();
+  if (justDone && justDone !== shown) justDone = null;
+  const inPrayer = (tab === 'pray' && !!id) || (tab === 'kingdom' && id === 'p');
   document.body.classList.toggle('focus', inPrayer);
-  document.body.classList.toggle('praying', inPrayer && id !== 'new' && !sub && justDone !== id);
+  document.body.classList.toggle('praying', !!shown && justDone !== shown);
   $$('#tabbar a').forEach((a) => {
     if (a.dataset.tab === (tab === 'settings' ? 'today' : tab)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -223,10 +224,18 @@ function route() {
     today: viewToday, settings: viewSettings,
     pray: id === 'new' ? (el) => viewPrayerForm(el, null) : id && sub === 'edit' ? (el) => viewPrayerForm(el, id) : id ? (el) => viewPrayer(el, id) : viewPrayers,
     journal: id === 'new' ? viewNewEntry : id ? (el) => viewEntry(el, id) : viewJournal,
+    kingdom: id === 'p' && sub ? (el) => viewKingdomPoint(el, sub, from) : id === 'c' && sub ? (el) => viewKingdomCategory(el, sub) : viewKingdom,
   };
   v.innerHTML = '';
   (views[tab] || viewToday)(v);
   window.scrollTo(0, 0);
+}
+// The prayer or kingdom point whose own screen (with the timer) is showing, if any.
+function shownPrayerId() {
+  const [tab, id, sub] = hashParts();
+  if (tab === 'pray' && id && id !== 'new' && !sub) return id;
+  if (tab === 'kingdom' && id === 'p' && sub) return sub;
+  return null;
 }
 
 /* ---------------- The 5-minute prayer timer ---------------- */
@@ -285,9 +294,9 @@ function completeTimer(id) {
   S.timer = null; save(); keepAwake(false);
   if (!document.hidden) { chime(); celebrate(); }
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (shownPrayerId() === id) { justDone = id; route(); return; }
   const [tab, cur, sub] = hashParts();
-  if (tab === 'pray' && cur === id && !sub) { justDone = id; route(); return; }
-  if ((tab === 'today' || tab === 'pray') && !sub && cur !== 'new') route();
+  if (tab === 'today' || (tab === 'pray' && !cur) || (tab === 'kingdom' && cur !== 'p')) route();
 }
 
 /* ---------------- The celebration when a prayer time ends ----------------
@@ -383,6 +392,25 @@ function christmasCard(d = new Date()) {
   </section>`;
 }
 
+// Today's kingdom points: the next one to pray, and how many are done.
+function kingdomTodayCard(done) {
+  if (!K()) return '';
+  const day = kDayToday(), pts = kDayPoints(day);
+  const active = S.timer && pts.find((p) => p.id === S.timer.id);
+  const next = active || pts.find((p) => !done.has(p.id));
+  const n = pts.filter((p) => done.has(p.id)).length;
+  return `<section class="card next kcard"><p class="eyebrow">Kingdom advancement · Day ${day} · ${n} of ${pts.length} prayed</p>
+    <div class="dots" aria-hidden="true">${pts.map((p) => `<i${done.has(p.id) ? ' class="on"' : ''}></i>`).join('')}</div>
+    ${next ? `<span class="pref">${esc(next.cat.short)} · point ${next.n}</span>
+      <p class="snip">${esc(next.prayer)}</p>
+      <a class="btn primary block" href="#/kingdom/p/${encodeURIComponent(next.id)}/today">${active
+        ? `${S.timer.end ? 'Continue praying' : 'Paused'} · <span class="t-left" data-id="${esc(next.id)}">${fmtLeft(leftOf(S.timer))}</span>`
+        : `Pray for ${PRAY_MIN} minutes`}</a>`
+    : `<h2 class="h3">All of today’s kingdom points prayed</h2>`}
+    <a class="link" href="#/kingdom" onclick="S.kingdomTab='today'">See all of today’s points</a>
+  </section>`;
+}
+
 function viewToday(v) {
   const festive = isFestive();
   const all = prayersAll(), done = prayedToday();
@@ -417,6 +445,7 @@ function viewToday(v) {
           <p class="muted">Thank God for today. You can pray any of them again.</p>
           <a class="btn block" href="#/pray">Open prayers</a>`}
       </section>
+      ${kingdomTodayCard(done)}
       <a class="btn block" href="#/journal/new">Write in the journal</a>
       <p class="tally">${total ? `On this phone you have prayed ${total} ${total === 1 ? 'time' : 'times'} over ${days} ${days === 1 ? 'day' : 'days'}.` : `Each ${PRAY_MIN} minutes you pray will be counted here.`}</p>
     </div>`;
@@ -446,9 +475,9 @@ function viewPrayers(v) {
   bindUpdate(v);
 }
 
-function ovalHtml(x, nkjv) {
-  const cap = x.ref ? `<figcaption>${nkjv
-    ? `<a href="${bgUrl(x.ref)}" target="_blank" rel="noopener">${esc(x.ref)}</a> <span class="ver">· NKJV</span>` : esc(x.ref)}</figcaption>` : '';
+function ovalHtml(x, ver) {
+  const cap = x.ref ? `<figcaption>${ver
+    ? `<a href="${bgUrl(x.ref, ver)}" target="_blank" rel="noopener">${esc(x.ref)}</a> <span class="ver">· ${ver}</span>` : esc(x.ref)}</figcaption>` : '';
   return `<figure class="oval${x.text ? '' : ' bare'}">${x.text ? `<blockquote>${esc(x.text)}</blockquote>` : ''}${cap}</figure>`;
 }
 // A longer verse needs a taller oval, or its first and last lines would touch the curve.
@@ -474,7 +503,7 @@ function viewPrayer(v, id) {
   const done = prayedToday().has(id);
   v.innerHTML = `<header class="top"><div class="top-row"><a class="back" href="#/pray">${ICON.back}Prayers</a><span class="count">${i + 1} of ${all.length}</span></div></header>
     <div class="page">
-      ${p.verses.map((x) => ovalHtml(x, p.nkjv)).join('')}
+      ${p.verses.map((x) => ovalHtml(x, p.nkjv ? 'NKJV' : null)).join('')}
       ${p.readAll ? `<a class="link read-all" href="${bgUrl(p.readAll)}" target="_blank" rel="noopener">Read all of ${esc(p.readAll)} (NKJV)</a>` : ''}
       <h1 class="pray-title">${esc(p.title)}</h1>
       ${p.tag ? `<p class="pref">${esc(p.tag)}</p>` : ''}
@@ -485,6 +514,9 @@ function viewPrayer(v, id) {
       <div class="dock" id="dock">${dockHtml(id)}</div>
     </div>`;
   fitOvals(v);
+  bindDock(id);
+}
+function bindDock(id) {
   let lastTap = 0;
   $('#dock').onclick = (e) => {
     const btn = e.target.closest('[data-act]'); if (!btn) return;
@@ -500,20 +532,131 @@ function viewPrayer(v, id) {
     $('#dock').innerHTML = dockHtml(id);
   };
 }
-function viewDone(v, p, next) {
+// After the timer: write a note, then go back, to Today, or on to the next prayer.
+function viewDone(v, p, next, o = {}) {
+  const back = o.back || '#/pray', backLabel = o.backLabel || 'Back to prayers';
+  const nextHref = o.nextHref || (next && `#/pray/${encodeURIComponent(next.id)}`);
+  const nextLabel = o.nextLabel || (next && `Next prayer: ${next.ref || next.title}`);
+  const journalTitle = o.journalTitle || (p.ref ? `${p.title} · ${p.ref}` : p.title);
   v.innerHTML = `<div class="flow done"><div class="glow"></div>
     <h2>Amen.</h2>
-    <p class="lede">You prayed for ${PRAY_MIN} minutes${p.ref ? ` over ${esc(p.ref)}` : ''}.</p>
+    <p class="lede">You prayed for ${PRAY_MIN} minutes${o.over ? ` over ${esc(o.over)}` : p.ref ? ` over ${esc(p.ref)}` : ''}.</p>
     <label class="field"><span>Anything you prayed or sensed? (optional)</span>
       <textarea id="note" class="short" placeholder="It will be kept in your journal."></textarea></label>
-    <div class="flow-nav"><button class="btn primary" data-go="#/pray">Back to prayers</button><button class="btn" data-go="#/today">Go to Today</button></div>
-    ${next ? `<button class="btn ghost block" data-go="#/pray/${encodeURIComponent(next.id)}" style="margin-top:8px">Next prayer: ${esc(next.ref || next.title)}</button>` : ''}
+    <div class="flow-nav"><button class="btn primary" data-go="${back}">${esc(backLabel)}</button><button class="btn" data-go="#/today">Go to Today</button></div>
+    ${nextHref ? `<button class="btn ghost block" data-go="${nextHref}" style="margin-top:8px">${esc(nextLabel)}</button>` : ''}
   </div>`;
   $$('[data-go]', v).forEach((b) => b.onclick = () => {
     const note = $('#note').value.trim();
-    if (note) { addJournal({ type: 'prayer', title: p.ref ? `${p.title} · ${p.ref}` : p.title, fields: [{ label: 'What I prayed or sensed', text: note }] }); save(); toast('Saved to your journal'); }
+    if (note) { addJournal({ type: 'prayer', title: journalTitle, fields: [{ label: 'What I prayed or sensed', text: note }] }); save(); toast('Saved to your journal'); }
     justDone = null; location.hash = b.dataset.go;
   });
+}
+
+/* ---------------- Kingdom Advancement Prayers ----------------
+   230 points in 8 categories from the church's intercessory guide (KJV). On day N of the month
+   the family prays point N of every category; the 31st starts the rotation again at day 1. */
+const K = () => C.kingdom || null;
+const kPoints = () => (K() ? K().categories.flatMap((c) => c.points.map((p) => ({ ...p, cat: c }))) : []);
+const kPoint = (id) => kPoints().find((p) => p.id === id);
+const kDayToday = () => ((new Date().getDate() - 1) % 30) + 1;
+const kDayPoints = (day) => (K() ? (K().days[day - 1] || []).map(kPoint).filter(Boolean) : []);
+const LONG_VERSE = 420;   // longer passages read better in a panel than squeezed into an oval
+function kVerseHtml(x) {
+  if (!x?.text) return '';
+  if (x.text.length <= LONG_VERSE) return ovalHtml(x, 'KJV');
+  return `<figure class="kpanel"><blockquote>${esc(x.text)}</blockquote>
+    <figcaption><a href="${bgUrl(x.ref, 'KJV')}" target="_blank" rel="noopener">${esc(x.ref)}</a> <span class="ver">· KJV</span></figcaption></figure>`;
+}
+function kRow(p, href, label, done) {
+  const t = timerFor(p.id);
+  const status = t ? `<div class="meta status live">${t.end ? 'Praying now' : 'Paused'} · <span class="t-left" data-id="${esc(p.id)}">${fmtLeft(leftOf(t))}</span> left</div>`
+    : done ? '<div class="meta status">Prayed today</div>' : '';
+  return `<a class="row-link" href="${href}"><div class="card">
+    <span class="pnum${done ? ' on' : ''}">${done ? ICON.tick : p.n}</span>
+    <div class="grow"><span class="pref">${esc(label)}</span><p class="snip ksnip">${esc(p.prayer)}</p>${status}</div>${ICON.chev}</div></a>`;
+}
+function kNeedsUpdate(v, title) {
+  v.innerHTML = pageTop(title) + `<div class="page">${updateBanner() || '<div class="empty"><h2 class="h3">The Kingdom prayers aren’t on this phone yet</h2><p>Close Family Altar, open it again while online, then unlock the update.</p></div>'}</div>`;
+  bindUpdate(v);
+}
+function viewKingdom(v) {
+  if (!K()) return kNeedsUpdate(v, 'Kingdom');
+  const tab = S.kingdomTab === 'categories' ? 'categories' : 'today';
+  const done = prayedToday();
+  let body;
+  if (tab === 'today') {
+    // The day being viewed is remembered only for today, so tomorrow opens on tomorrow's points.
+    let saved = null; try { saved = (sessionStorage.getItem('kDay') || '').split('|'); } catch {}
+    const today = kDayToday(), day = saved && saved[0] === dkey() ? Math.min(30, Math.max(1, +saved[1] || today)) : today;
+    const pts = kDayPoints(day), n = pts.filter((p) => done.has(p.id)).length;
+    body = `<div class="kday"><button class="icon-btn" data-day="${day - 1}" aria-label="Previous day"${day <= 1 ? ' disabled' : ''}>${ICON.back}</button>
+        <div class="kday-mid"><span class="kday-n">Day ${day}</span><span class="meta">${day === today ? `Today · ${n} of ${pts.length} prayed` : `${pts.length} points`}</span></div>
+        <button class="icon-btn kday-next" data-day="${day + 1}" aria-label="Next day"${day >= 30 ? ' disabled' : ''}>${ICON.back}</button></div>
+      ${day !== today ? `<button class="link kday-today" data-day="${today}">Back to today, day ${today}</button>` : ''}
+      <div class="list">${pts.map((p) => kRow(p, `#/kingdom/p/${encodeURIComponent(p.id)}/today`, p.cat.short, done.has(p.id))).join('')}</div>`;
+  } else {
+    body = `<div class="list">${K().categories.map((c) => {
+      const prayed = c.points.filter((p) => done.has(p.id)).length;
+      return `<a class="row-link" href="#/kingdom/c/${encodeURIComponent(c.id)}"><div class="card"><div class="grow">
+        <span class="pref">${c.points.length} points${c.epigraph ? ` · ${esc(c.epigraph.ref)}` : ''}</span>
+        <h2 class="h3" style="margin:0">${esc(c.title)}</h2>${prayed ? `<div class="meta status">${prayed} prayed today</div>` : ''}</div>${ICON.chev}</div></a>`;
+    }).join('')}</div>`;
+  }
+  v.innerHTML = pageTop('Kingdom') + `<div class="page">
+    ${updateBanner()}
+    <figure class="kbasis"><blockquote>${esc(K().basis.text)}</blockquote><figcaption>${esc(K().basis.ref)} · KJV</figcaption></figure>
+    <div class="seg kseg" role="group" aria-label="View"><button data-t="today" aria-pressed="${tab === 'today'}">Day by day</button><button data-t="categories" aria-pressed="${tab === 'categories'}">All categories</button></div>
+    ${body}
+    <p class="tally">${esc(K().title)} · ${esc(K().source)}</p>
+  </div>`;
+  $$('.kseg button', v).forEach((b) => b.onclick = () => { S.kingdomTab = b.dataset.t; save(); route(); });
+  $$('[data-day]', v).forEach((b) => b.onclick = () => { try { sessionStorage.setItem('kDay', `${dkey()}|${b.dataset.day}`); } catch {} route(); });
+  bindUpdate(v);
+}
+function viewKingdomCategory(v, cid) {
+  if (!K()) return kNeedsUpdate(v, 'Kingdom');
+  const c = K().categories.find((x) => x.id === cid);
+  if (!c) { location.hash = '#/kingdom'; return; }
+  const done = prayedToday(), today = kDayToday();
+  v.innerHTML = pageTop(c.title, { back: '#/kingdom', backLabel: 'Kingdom' }) + `<div class="page">
+    ${c.epigraph ? kVerseHtml(c.epigraph) : ''}
+    <p class="lede">Today is day ${today}: point ${today} of each category is today’s.</p>
+    <div class="list">${c.points.map((p) => kRow(p, `#/kingdom/p/${encodeURIComponent(p.id)}`, p.n === today ? `Point ${p.n} · today` : `Point ${p.n}`, done.has(p.id))).join('')}</div>
+  </div>`;
+  fitOvals(v);
+}
+function viewKingdomPoint(v, pid, from) {
+  if (!K()) return kNeedsUpdate(v, 'Kingdom');
+  const p = kPoint(pid);
+  if (!p) { location.hash = '#/kingdom'; return; }
+  const fromToday = from === 'today';
+  const back = fromToday ? '#/kingdom' : `#/kingdom/c/${encodeURIComponent(p.cat.id)}`;
+  const dayList = kDayPoints(p.n > 30 ? 30 : p.n);
+  const next = fromToday ? dayList[dayList.findIndex((x) => x.id === pid) + 1] : p.cat.points.find((x) => x.n === p.n + 1);
+  if (justDone === pid) {
+    return viewDone(v, { title: p.cat.title, ref: p.scripture?.ref }, null, {
+      back, backLabel: fromToday ? 'Back to Kingdom' : `Back to ${p.cat.short}`, over: `${p.cat.short}, point ${p.n}`,
+      journalTitle: `${p.cat.title} · point ${p.n}`,
+      nextHref: next && `#/kingdom/p/${encodeURIComponent(next.id)}${fromToday ? '/today' : ''}`,
+      nextLabel: next && (fromToday ? `Next for today: ${next.cat.short}` : `Next: point ${next.n}`),
+    });
+  }
+  const done = prayedToday().has(pid);
+  v.innerHTML = `<header class="top"><div class="top-row"><a class="back" href="${back}">${ICON.back}${fromToday ? 'Kingdom' : esc(p.cat.short)}</a>
+      <span class="count">Point ${p.n} of ${p.cat.points.length}</span></div></header>
+    <div class="page">
+      ${kVerseHtml(p.scripture)}
+      ${p.scripture?.added ? '<p class="small muted kadded">The guide gives no scripture for this point. This verse was added.</p>' : ''}
+      <p class="pref">${esc(p.cat.title)}</p>
+      <p class="pray-text">${esc(p.prayer)}</p>
+      ${p.supporting?.length ? `<h2 class="section-h">Supporting scriptures</h2>
+        ${p.supporting.map((s) => `<div class="ksup"><p>${esc(s.text)}</p><a class="ref" href="${bgUrl(s.ref, 'KJV')}" target="_blank" rel="noopener">${esc(s.ref)} · KJV</a></div>`).join('')}` : ''}
+      <div class="pray-meta">${done ? `<span class="done-chip">${ICON.tick}Prayed today</span>` : '<span></span>'}</div>
+      <div class="dock" id="dock">${dockHtml(pid)}</div>
+    </div>`;
+  fitOvals(v);
+  bindDock(pid);
 }
 function viewPrayerForm(v, id) {
   const p = id ? prayersAll().find((x) => x.id === id) : null;
@@ -642,7 +785,7 @@ function viewSettings(v) {
     </div>
 
     <h2 class="section-h">About the scripture</h2>
-    <div class="card"><p class="small" style="margin:0">Scripture taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved.</p></div>
+    <div class="card"><p class="small">The Kingdom Advancement Prayers come from the Winners’ Chapel Intercessory Prayer Guidelines. Their scriptures are from the King James Version, which is in the public domain.</p><p class="small" style="margin:0">Scripture in the family prayers is taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved.</p></div>
 
     <h2 class="section-h">Start again</h2>
     <div class="card"><button class="btn ember block" id="wipe">Remove everything from this phone</button></div>
