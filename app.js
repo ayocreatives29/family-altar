@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 14; // shown in Settings, so we can tell which version a phone has
+const BUILD = 15; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,13 +119,18 @@ function download(name, text, type) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+// A prayer counts as recently added for 30 days, then joins the foundational prayers by itself.
+// New prayers carry their own `added` date in the content; these are the dates of prayers 14 to 20, by position.
+const RECENT_DAYS = 30;
+const ADDED = { 14: '2026-12-02', 15: '2026-12-02', 16: '2026-12-17', 17: '2026-12-17', 18: '2026-12-17', 19: '2026-12-28', 20: '2026-12-28' };
+const isRecent = (p) => !!p.added && Date.now() - new Date(p.added + 'T00:00') < RECENT_DAYS * 864e5;
 function prayersAll() {
-  const base = (C.prayers || []).map((p) => ({
-    ...p, ref: p.ref || p.verses.map((x) => x.ref).join(' · '), nkjv: true,
+  const base = (C.prayers || []).map((p, i) => ({
+    ...p, added: p.added || ADDED[i + 1], ref: p.ref || p.verses.map((x) => x.ref).join(' · '), nkjv: true,
     ...(S.prayerEdits[p.id] ? { text: S.prayerEdits[p.id].text, edited: true } : {}),
   }));
   const mine = S.userPrayers.map((p) => ({
-    id: p.id, title: p.title || 'My prayer', ref: p.ref || '', text: p.text, mine: true,
+    id: p.id, title: p.title || 'My prayer', ref: p.ref || '', text: p.text, mine: true, added: p.added,
     verses: p.ref || p.verse ? [{ ref: p.ref || '', text: p.verse || '' }] : [],
   }));
   return [...base, ...mine];
@@ -469,18 +474,26 @@ function viewToday(v) {
 function viewPrayers(v) {
   const all = prayersAll(), done = prayedToday();
   const n = all.filter((p) => done.has(p.id)).length;
-  v.innerHTML = pageTop('Prayers', { lede: `Open a prayer and pray it for ${PRAY_MIN} minutes. ${n} of ${all.length} prayed today.` }) + `<div class="page">
-    ${updateBanner()}
-    <div class="list">${all.map((p, i) => {
+  const numbered = all.map((p, i) => ({ ...p, n: i + 1 }));
+  const recent = numbered.filter(isRecent).sort((a, b) => b.added.localeCompare(a.added) || b.n - a.n);
+  const foundational = numbered.filter((p) => !isRecent(p));
+  const row = (p) => {
       const t = timerFor(p.id), last = lastPrayed(p.id);
       const status = t ? `<div class="meta status live">${t.end ? 'Praying now' : 'Paused'} · <span class="t-left" data-id="${esc(p.id)}">${fmtLeft(leftOf(t))}</span> left</div>`
         : done.has(p.id) ? '<div class="meta status">Prayed today</div>'
-        : last ? `<div class="meta">Last prayed ${fmtDate(last + 'T12:00')}</div>` : '';
+        : last ? `<div class="meta">Last prayed ${fmtDate(last + 'T12:00')}</div>`
+        : isRecent(p) ? `<div class="meta">Added ${fmtDate(p.added + 'T12:00')}</div>` : '';
       return `<a class="row-link" href="#/pray/${encodeURIComponent(p.id)}"><div class="card">
-        <span class="pnum${done.has(p.id) ? ' on' : ''}">${done.has(p.id) ? ICON.tick : i + 1}</span>
-        <div class="grow"><span class="pref">${esc(p.tag || p.ref || 'My prayer')}</span><h2 class="h3" style="margin:0 0 4px">${esc(p.title)}</h2>
+        <span class="pnum${done.has(p.id) ? ' on' : ''}">${done.has(p.id) ? ICON.tick : p.n}</span>
+        <div class="grow"><span class="pref">${esc(p.tag || p.ref || 'My prayer')}</span><h3 class="h3" style="margin:0 0 4px">${esc(p.title)}</h3>
           <p class="snip">${esc(p.text)}</p>${status}</div>${ICON.chev}</div></a>`;
-    }).join('')}</div>
+  };
+  const section = (title, ps) => (ps.length ? `<h2 class="section-h pgroup"><span>${title}</span><span class="pgroup-n">${ps.length}</span></h2>
+    <div class="list">${ps.map(row).join('')}</div>` : '');
+  v.innerHTML = pageTop('Prayers', { lede: `Open a prayer and pray it for ${PRAY_MIN} minutes. ${n} of ${all.length} prayed today.` }) + `<div class="page">
+    ${updateBanner()}
+    ${section('Recently added', recent)}
+    ${section('Foundational prayers', foundational)}
     <a class="btn block" href="#/pray/new" style="margin-top:14px">Add a prayer</a>
   </div>`;
   bindUpdate(v);
@@ -767,7 +780,7 @@ function viewPrayerForm(v, id) {
     if (builtIn) S.prayerEdits[id] = { text };
     else {
       const data = { title: $('#fTitle').value.trim(), ref: $('#fRef').value.trim(), verse: $('#fVerse').value.trim(), text };
-      if (own) Object.assign(own, data); else { goId = 'u-' + uid(); S.userPrayers.push({ id: goId, ...data }); }
+      if (own) Object.assign(own, data); else { goId = 'u-' + uid(); S.userPrayers.push({ id: goId, added: dkey(), ...data }); }
     }
     save(); location.hash = `#/pray/${encodeURIComponent(goId)}`; toast('Prayer saved');
   };

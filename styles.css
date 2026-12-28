@@ -405,3 +405,7 @@ body.praying .toast { bottom: calc(var(--safe-b) + 104px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Prayers tab: Recently added and Foundational prayers */
+.pgroup { display: flex; justify-content: space-between; align-items: baseline; }
+.pgroup-n { color: var(--muted); font-weight: 600; }
