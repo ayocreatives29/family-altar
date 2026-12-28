@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 16; // shown in Settings, so we can tell which version a phone has
+const BUILD = 17; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,7 +27,7 @@ function loadState() { try { return JSON.parse(localStorage.getItem(STORE)) || {
 const S = loadState();
 const DEFAULTS = {
   who: '', journal: [], log: {}, timer: null, drafts: {}, prayerEdits: {}, userPrayers: [], lockOnOpen: false, kingdomTab: 'today', scenes: 'daily', sceneSeen: {},
-  theme: 'light',
+  theme: 'light', sceneSound: true,
   reminders: { morning: { on: true, time: '06:00' }, evening: { on: true, time: '21:00' } },
 };
 for (const [k, v] of Object.entries(DEFAULTS)) if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(v));
@@ -122,7 +122,7 @@ const SCENES = {
   thanks: () => ({ id: 'thanks', title: 'Your thanksgiving rises to heaven', verse: '“Your prayers and your alms have come up for a memorial before God.”', ref: 'Acts 10:4 · NKJV' }),
 };
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-function watchScene(tab) { const s = SCENES[tab]?.(); if (s && window.playScene) window.playScene({ ...s, still: calm() }); }
+function watchScene(tab) { const s = SCENES[tab]?.(); if (s && window.playScene) window.playScene({ ...s, still: calm(), sound: S.sceneSound !== false }); }
 // Plays by itself once a day in each tab, never over a prayer that is being timed, and never for someone who has asked for less motion.
 let lastTab = '';
 function openingScene(tab, inside) {
@@ -132,7 +132,11 @@ function openingScene(tab, inside) {
   S.sceneSeen[tab] = dkey(); save(); watchScene(tab);
 }
 const sceneButton = (tab, label) => `<button class="scene-play" data-scene="${tab}" aria-label="${esc(label)}">${PLAY}<span>Watch</span></button>`;
-const bindScenes = (v) => $$('[data-scene]', v).forEach((b) => b.onclick = () => watchScene(b.dataset.scene));
+$('#tabbar')?.addEventListener('click', () => window.unlockSceneAudio?.(), { passive: true });
+const bindScenes = (v) => $$('[data-scene]', v).forEach((b) => b.onclick = () => {
+  window.unlockSceneAudio?.();
+  watchScene(b.dataset.scene);
+});
 function sceneTop(tab, title, lede) {
   const s = SCENES[tab]();
   return `<header class="hero"><img src="scenes/${s.id}.webp" alt="" width="1080" height="800"><div class="hero-text"><h1 class="title">${esc(title)}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}</div>${sceneButton(tab, `Watch the opening scene: ${s.title}`)}</header>`;
@@ -305,6 +309,7 @@ async function keepAwake(on) {
 function startTimer(id) {
   const t = timerFor(id);
   if (t && t.end) return;
+  window.unlockSceneAudio?.();
   S.timer = { id, end: Date.now() + (t ? leftOf(t) : PRAY_MS) };
   save();
   // Start the sound system on this tap, so the chime is allowed to play later. Sound and
@@ -334,7 +339,16 @@ function completeTimer(id) {
   const day = dkey(); if (!S.log[day]) S.log[day] = [];
   S.log[day].push(id);
   S.timer = null; save(); keepAwake(false);
-  if (!document.hidden) { chime(); celebrate(); }
+  if (!document.hidden) {
+    if (S.sceneSound !== false) {
+      const playEnd = window.playPrayerEndingSound || window.playRejoiceSound;
+      if (playEnd) playEnd().then((played) => {
+        if (!played && !document.hidden && S.sceneSound !== false) chime();
+      });
+      else chime();
+    }
+    celebrate();
+  }
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   if (shownPrayerId() === id) { justDone = id; route(); return; }
   const [tab, cur, sub] = hashParts();
@@ -354,7 +368,7 @@ function celebrate() {
   document.body.append(el);
   const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 550); };
   el.onclick = close;
-  setTimeout(close, reduce ? 2800 : 4400);
+  setTimeout(close, reduce ? 3200 : 7400);
   if (reduce) return;
 
   const cv = $('canvas', el), ctx = cv.getContext('2d');
@@ -899,6 +913,12 @@ function viewSettings(v) {
       `<button data-k="${k}" aria-pressed="${S.scenes === k}">${label}</button>`).join('')}</div>
     <p class="small muted" style="margin:8px 4px 0">You can always tap Watch on a picture to see its scene again.</p>
 
+    <h2 class="section-h">Scene &amp; celebration sound</h2>
+    <div class="seg" id="soundSeg" role="group" aria-label="Scene &amp; celebration sound">
+      <button data-sound="on" aria-pressed="${S.sceneSound !== false}">On</button>
+      <button data-sound="off" aria-pressed="${S.sceneSound === false}">Muted</button>
+    </div>
+
     <h2 class="section-h">Daily reminders to pray</h2>
     <div class="card">
       ${['morning', 'evening'].map((k) => `<div class="switch" style="margin-bottom:10px"><label for="on-${k}" style="flex:1">${k === 'morning' ? 'Morning prayer' : 'Evening prayer'}</label>
@@ -932,6 +952,12 @@ function viewSettings(v) {
   $$('#whoSeg button', v).forEach((b) => b.onclick = () => { S.who = b.dataset.n; save(); route(); toast(`This phone now greets ${S.who}`); });
   $$('#themeSeg button', v).forEach((b) => b.onclick = () => { S.theme = b.dataset.theme; save(); applyTheme(); route(); });
   $$('#sceneSeg button', v).forEach((b) => b.onclick = () => { S.scenes = b.dataset.k; save(); route(); });
+  $$('#soundSeg button', v).forEach((b) => b.onclick = () => {
+    S.sceneSound = b.dataset.sound === 'on';
+    if (S.sceneSound) window.unlockSceneAudio?.();
+    save();
+    $$('#soundSeg button', v).forEach((item) => item.setAttribute('aria-pressed', String(item === b)));
+  });
   for (const k of ['morning', 'evening']) {
     $('#t-' + k).onchange = (e) => { r[k].time = e.target.value || r[k].time; save(); };
     $('#on-' + k).onchange = (e) => { r[k].on = e.target.checked; save(); };

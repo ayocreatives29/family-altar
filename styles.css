@@ -434,7 +434,12 @@ body.scene-on { overflow: hidden; }
 .scene-count.long { font-size: 44px; letter-spacing: -.01em; }
 .scene-count.pop { animation: count-pop .5s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes count-pop { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: none; } }
-.scene-skip { position: absolute; z-index: 2; right: 14px; top: calc(var(--safe-t) + 14px); min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; cursor: pointer; background: rgba(34, 24, 62, .55); color: #fff; font: 600 16px/1 var(--f-ui); }
+.scene-controls { position: absolute; z-index: 2; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(var(--safe-t) + 14px); display: flex; gap: 8px; }
+.scene-skip, .scene-sound { min-height: 44px; min-width: 44px; padding: 0 18px; border: 0; border-radius: 99px; cursor: pointer; background: rgba(34, 24, 62, .55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; font: 600 16px/1 var(--f-ui); }
+.scene-sound { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0; }
+.scene-sound svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.scene-sound.needs-tap { padding: 0 14px; color: #ffe3a5; font-size: 14px; box-shadow: inset 0 0 0 1px rgba(255, 217, 140, .62); }
+.scene-controls button:focus-visible { outline: 2px solid #ffe3a5; outline-offset: 3px; }
 @media (max-width: 359px) { .hero .scene-play { width: 44px; padding: 0; justify-content: center; } .hero .scene-play span { display: none; } .hero-text { right: 68px; } }
 @media (max-height: 520px) { .scene-count { top: 20px; font-size: 52px; } .scene-words { padding: 60px 24px 20px; } .scene-title { max-width: none; font-size: 24px; } }
 
