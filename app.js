@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 15; // shown in Settings, so we can tell which version a phone has
+const BUILD = 16; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +26,7 @@ const ICON = {
 function loadState() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
 const S = loadState();
 const DEFAULTS = {
-  who: '', journal: [], log: {}, timer: null, drafts: {}, prayerEdits: {}, userPrayers: [], lockOnOpen: false, kingdomTab: 'today',
+  who: '', journal: [], log: {}, timer: null, drafts: {}, prayerEdits: {}, userPrayers: [], lockOnOpen: false, kingdomTab: 'today', scenes: 'daily', sceneSeen: {},
   theme: 'light',
   reminders: { morning: { on: true, time: '06:00' }, evening: { on: true, time: '21:00' } },
 };
@@ -112,6 +112,30 @@ function addJournal(entry) { S.journal.unshift({ id: uid(), date: new Date().toI
 function pageTop(title, { back, backLabel = 'Back', lede, right = '' } = {}) {
   return `<header class="top"><div class="top-row">${back ? `<a class="back" href="${back}">${ICON.back}${esc(backLabel)}</a>` : '<span></span>'}${right}</div>
     ${title ? `<h1 class="title">${esc(title)}</h1>` : ''}${lede ? `<p class="lede">${lede}</p>` : ''}</header>`;
+}
+/* ---------------- Opening scenes ---------------- */
+// Each tab opens with a living scene, drawn on the phone (scenes/). The words for Today come from the unlocked content.
+const SCENES = {
+  today: () => (C.word ? { id: 'many', title: 'Our prophetic word', verse: C.word.text, ref: C.word.ref } : null),
+  pray: () => ({ id: 'free', title: 'Every chain of delay is broken', verse: 'He brought them out of darkness and the shadow of death, And broke their chains in pieces.', ref: 'Psalm 107:14 · NKJV' }),
+  kingdom: () => ({ id: 'kingdom', title: 'The Kingdom is advancing', verse: 'And from the days of John the Baptist until now the kingdom of heaven suffereth violence, and the violent take it by force.', ref: 'Matthew 11:12 · KJV' }),
+  thanks: () => ({ id: 'thanks', title: 'Your thanksgiving rises to heaven', verse: '“Your prayers and your alms have come up for a memorial before God.”', ref: 'Acts 10:4 · NKJV' }),
+};
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+function watchScene(tab) { const s = SCENES[tab]?.(); if (s && window.playScene) window.playScene({ ...s, still: calm() }); }
+// Plays by itself once a day in each tab, never over a prayer that is being timed, and never for someone who has asked for less motion.
+let lastTab = '';
+function openingScene(tab, inside) {
+  const came = tab !== lastTab; lastTab = tab;
+  if (inside || !came || !SCENES[tab] || S.scenes === 'off' || S.timer || calm()) return;
+  if (S.scenes !== 'always' && S.sceneSeen[tab] === dkey()) return;
+  S.sceneSeen[tab] = dkey(); save(); watchScene(tab);
+}
+const sceneButton = (tab, label) => `<button class="scene-play" data-scene="${tab}" aria-label="${esc(label)}">${PLAY}<span>Watch</span></button>`;
+const bindScenes = (v) => $$('[data-scene]', v).forEach((b) => b.onclick = () => watchScene(b.dataset.scene));
+function sceneTop(tab, title, lede) {
+  const s = SCENES[tab]();
+  return `<header class="hero"><img src="scenes/${s.id}.webp" alt="" width="1080" height="800"><div class="hero-text"><h1 class="title">${esc(title)}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}</div>${sceneButton(tab, `Watch the opening scene: ${s.title}`)}</header>`;
 }
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -244,7 +268,9 @@ function route() {
   };
   v.innerHTML = '';
   (views[tab] || viewToday)(v);
+  bindScenes(v);
   window.scrollTo(0, 0);
+  openingScene(views[tab] ? tab : 'today', !!id);
 }
 // The prayer or kingdom point whose own screen (with the timer) is showing, if any.
 function shownPrayerId() {
@@ -446,7 +472,7 @@ function viewToday(v) {
     <div class="page">
       ${updateBanner()}
       ${festive ? christmasCard() : ''}
-      ${C.word ? `<section class="card word"><p class="eyebrow">Our prophetic word</p>
+      ${C.word ? `<section class="card word word-pic"><div class="word-img"><img src="scenes/many.webp" alt="" width="1080" height="800">${sceneButton('today', 'Watch the opening scene: Our prophetic word')}</div><p class="eyebrow">Our prophetic word</p>
         <p class="word-text">“${esc(C.word.text)}”</p><p class="ref">${esc(C.word.ref)}</p></section>` : ''}
       ${C.statement?.text ? `<section class="card word"><p class="eyebrow">Our declaration</p>
         <p class="word-text">${esc(C.statement.text)}</p></section>` : ''}
@@ -490,7 +516,7 @@ function viewPrayers(v) {
   };
   const section = (title, ps) => (ps.length ? `<h2 class="section-h pgroup"><span>${title}</span><span class="pgroup-n">${ps.length}</span></h2>
     <div class="list">${ps.map(row).join('')}</div>` : '');
-  v.innerHTML = pageTop('Prayers', { lede: `Open a prayer and pray it for ${PRAY_MIN} minutes. ${n} of ${all.length} prayed today.` }) + `<div class="page">
+  v.innerHTML = sceneTop('pray', 'Prayers', `Open a prayer and pray it for ${PRAY_MIN} minutes. ${n} of ${all.length} prayed today.`) + `<div class="page">
     ${updateBanner()}
     ${section('Recently added', recent)}
     ${section('Foundational prayers', foundational)}
@@ -627,7 +653,7 @@ const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-
 function viewThanks(v) {
   const sunday = SHILOH.days[SHILOH.days.length - 1], final = sunday.sessions[0];
   const earlier = SHILOH.days.slice(0, -1);
-  v.innerHTML = pageTop('Thanksgiving') + `<div class="page">
+  v.innerHTML = sceneTop('thanks', 'Thanksgiving') + `<div class="page">
     <figure class="kbasis"><blockquote>Enter into His gates with thanksgiving, And into His courts with praise. Be thankful to Him, and bless His name.</blockquote>
       <figcaption>Psalm 100:4 · NKJV</figcaption></figure>
 
@@ -705,7 +731,7 @@ function viewKingdom(v) {
         <h2 class="h3" style="margin:0">${esc(c.title)}</h2>${prayed ? `<div class="meta status">${prayed} prayed today</div>` : ''}</div>${ICON.chev}</div></a>`;
     }).join('')}</div>`;
   }
-  v.innerHTML = pageTop('Kingdom') + `<div class="page">
+  v.innerHTML = sceneTop('kingdom', 'Kingdom') + `<div class="page">
     ${updateBanner()}
     <figure class="kbasis"><blockquote>${esc(K().basis.text)}</blockquote><figcaption>${esc(K().basis.ref)} · KJV</figcaption></figure>
     <div class="seg kseg" role="group" aria-label="View"><button data-t="today" aria-pressed="${tab === 'today'}">Day by day</button><button data-t="categories" aria-pressed="${tab === 'categories'}">All categories</button></div>
@@ -868,6 +894,11 @@ function viewSettings(v) {
     <div class="seg" id="themeSeg" role="group" aria-label="Appearance">${[['light', 'Bright'], ['dark', 'Dark'], ['auto', 'Match my phone']].map(([k, label]) =>
       `<button data-theme="${k}" aria-pressed="${(S.theme || 'light') === k}">${label}</button>`).join('')}</div>
 
+    <h2 class="section-h">Opening scenes</h2>
+    <div class="seg" id="sceneSeg" role="group" aria-label="Opening scenes">${[['daily', 'Once a day'], ['always', 'Every time'], ['off', 'Off']].map(([k, label]) =>
+      `<button data-k="${k}" aria-pressed="${S.scenes === k}">${label}</button>`).join('')}</div>
+    <p class="small muted" style="margin:8px 4px 0">You can always tap Watch on a picture to see its scene again.</p>
+
     <h2 class="section-h">Daily reminders to pray</h2>
     <div class="card">
       ${['morning', 'evening'].map((k) => `<div class="switch" style="margin-bottom:10px"><label for="on-${k}" style="flex:1">${k === 'morning' ? 'Morning prayer' : 'Evening prayer'}</label>
@@ -900,6 +931,7 @@ function viewSettings(v) {
 
   $$('#whoSeg button', v).forEach((b) => b.onclick = () => { S.who = b.dataset.n; save(); route(); toast(`This phone now greets ${S.who}`); });
   $$('#themeSeg button', v).forEach((b) => b.onclick = () => { S.theme = b.dataset.theme; save(); applyTheme(); route(); });
+  $$('#sceneSeg button', v).forEach((b) => b.onclick = () => { S.scenes = b.dataset.k; save(); route(); });
   for (const k of ['morning', 'evening']) {
     $('#t-' + k).onchange = (e) => { r[k].time = e.target.value || r[k].time; save(); };
     $('#on-' + k).onchange = (e) => { r[k].on = e.target.checked; save(); };

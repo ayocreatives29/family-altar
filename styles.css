@@ -1,4 +1,4 @@
-/* Family Altar: a night sky that fills with light. "A little one shall become a thousand." */
+/* Family Altar: a night sky that fills with light. */
 :root {
   --bg: #EEF0F5;
   --surface: #FAFBFD;
@@ -401,6 +401,42 @@ body.focus .tabbar { display: none; }
 .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + var(--safe-b) + 18px); transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 body.praying .toast { bottom: calc(var(--safe-b) + 104px); }
+
+/* ---------- Pictures at the top of a tab ---------- */
+.hero { position: relative; overflow: hidden; margin: 0 auto 18px; max-width: 760px; height: calc(var(--safe-t) + min(62vw, 330px)); background: #8A5F93; border-radius: 0 0 28px 28px; color: #fff; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26, 20, 56, .22), rgba(26, 20, 56, 0) 30%, rgba(26, 20, 56, .12) 48%, rgba(26, 20, 56, .78)); }
+.hero-text { position: absolute; z-index: 1; left: var(--gutter); right: 118px; bottom: 16px; }
+.hero .title { margin: 0; text-shadow: 0 1px 14px rgba(26, 20, 56, .5); }
+.hero .lede { color: rgba(255, 255, 255, .94); margin: 4px 0 0; font-size: 15px; line-height: 1.35; text-shadow: 0 1px 8px rgba(26, 20, 56, .6); }
+.scene-play { position: absolute; z-index: 2; right: 14px; bottom: 16px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 99px; cursor: pointer;
+  background: #FFE3A8; color: #2A1D05; font: 600 15px/1 var(--f-ui); box-shadow: 0 6px 18px -6px rgba(26, 20, 56, .6); }
+.scene-play svg { width: 18px; height: 18px; fill: currentColor; }
+.scene-play:active { transform: scale(.97); }
+.word-pic { padding-top: 0; overflow: hidden; }
+.word-img { position: relative; margin: 0 -18px 16px; aspect-ratio: 16 / 9; }
+.word-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; display: block; }
+.word-img .scene-play { bottom: 12px; }
+
+/* ---------- An opening scene, over everything ---------- */
+body.scene-on { overflow: hidden; }
+.scene { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #fff; opacity: 0; transition: opacity .45s ease; background-size: cover; background-position: center; }
+.scene.in { opacity: 1; }
+.scene-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .7s ease; }
+.scene-art.in { opacity: 1; }
+.scene-words { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 24px calc(var(--safe-b) + 44px); text-align: center; opacity: 0; transform: translateY(14px); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2, .7, .2, 1);
+  background: linear-gradient(180deg, rgba(30, 20, 52, 0), rgba(30, 20, 52, .62) 46%, rgba(30, 20, 52, .82)); }
+.scene-words.in { opacity: 1; transform: none; }
+.scene-title { margin: 0 auto 10px; max-width: 16ch; font: 700 32px/1.12 var(--f-display); letter-spacing: -.01em; text-wrap: balance; }
+.scene-verse { margin: 0 auto 10px; max-width: 32ch; font: italic 19px/1.45 var(--f-serif); text-wrap: balance; }
+.scene-ref { margin: 0; font: 700 13px/1.3 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: #FFD98C; }
+.scene-count { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 74px); text-align: center; font: 700 76px/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -.03em; text-shadow: 0 2px 24px rgba(60, 24, 60, .55); }
+.scene-count.long { font-size: 44px; letter-spacing: -.01em; }
+.scene-count.pop { animation: count-pop .5s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes count-pop { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: none; } }
+.scene-skip { position: absolute; z-index: 2; right: 14px; top: calc(var(--safe-t) + 14px); min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; cursor: pointer; background: rgba(34, 24, 62, .55); color: #fff; font: 600 16px/1 var(--f-ui); }
+@media (max-width: 359px) { .hero .scene-play { width: 44px; padding: 0; justify-content: center; } .hero .scene-play span { display: none; } .hero-text { right: 68px; } }
+@media (max-height: 520px) { .scene-count { top: 20px; font-size: 52px; } .scene-words { padding: 60px 24px 20px; } .scene-title { max-width: none; font-size: 24px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
