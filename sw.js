@@ -1,11 +1,12 @@
 // Keeps Family Altar working offline. Bump VERSION whenever app files change.
-const VERSION = 'altar-17';
+const VERSION = 'altar-18';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'content.enc.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'scenes/player.js', 'scenes/ci-gl.js', 'scenes/altar-scenes.js', 'scenes/altar.bin', 'scenes/figures.webp',
   'scenes/figures-col.webp', 'scenes/audio/many.mp3', 'scenes/audio/free.mp3',
   'scenes/audio/kingdom.mp3', 'scenes/audio/thanks.mp3', 'scenes/audio/prayer-ending.mp3',
-  'scenes/many.webp', 'scenes/free.webp', 'scenes/kingdom.webp', 'scenes/thanks.webp'];
+  'scenes/many.webp', 'scenes/free.webp', 'scenes/kingdom.webp', 'scenes/thanks.webp',
+  'scenes/giants.webp', 'scenes/audio/giants.mp3'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

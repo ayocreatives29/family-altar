@@ -1,7 +1,7 @@
 /* Family Altar | plays an opening scene over the app. The art loads only when a scene is first played, and is let go afterwards.
    playScene({ id, title, verse, ref, still, sound }) settles when the scene has closed. */
 window.playScene = (() => {
-  const TEXT_AT = { many: 11.2, free: 6.7, kingdom: 6.2, thanks: 5.4 }, SKY = { many: '#A5669A, #F6A05C', free: '#2A2F6C, #7A5088', kingdom: '#3A3372, #A0658A', thanks: '#B98BA8, #FFB374' };
+  const TEXT_AT = { many: 11.2, free: 6.7, kingdom: 6.2, thanks: 5.4, giants: 7.1 }, SKY = { many: '#A5669A, #F6A05C', free: '#2A2F6C, #7A5088', kingdom: '#3A3372, #A0658A', thanks: '#B98BA8, #FFB374', giants: '#1B2566, #A7739C' };
   const script = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(Error(src)); }; document.head.append(s); });
   const picture = async (url) => {
     const response = await fetch(url);
@@ -131,7 +131,7 @@ window.playScene = (() => {
     // If this phone can't draw the scene, show its picture and words instead.
     const plain = () => { if (shut) return; detachSound(); canvas.remove(); box.classList.add('plain'); box.style.background = `url("scenes/${id}.webp") center / cover no-repeat`; words.classList.add('in'); if (!still) wait = setTimeout(close, 6500); else skip.textContent = 'Close'; };
     const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1.15e6 / (w * h))) * scale; return [w * d, h * d]; };
-    const tell = () => { if (t >= TEXT_AT[id]) words.classList.add('in'); const s = live.scenes[id]; if (s.counts) { const c = s.counts.filter(([at]) => t >= at - .05).pop(), n = !c ? '' : typeof c[1] === 'number' ? c[1].toLocaleString('en-GB') : 'As the stars'; if (n !== shown) { shown = n; count.textContent = n; count.classList.toggle('long', n.length > 6); count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop'); } } };
+    const tell = () => { if (t >= TEXT_AT[id]) words.classList.add('in'); const s = live.scenes[id]; if (s.counts) { const c = s.counts.filter(([at]) => t >= at - .05).pop(), n = !c ? '' : typeof c[1] === 'number' ? c[1].toLocaleString('en-GB') : c[1] === 'stars' ? 'As the stars' : c[1]; if (n !== shown) { shown = n; count.textContent = n; count.classList.toggle('long', n.length > 6); count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop'); } } };
     const frame = (now) => { if (shut) return;
       const first = !last, gap = first ? 0 : now - last; last = now;
       if (synced && !audio.paused && !audio.ended && audio.currentTime > 0) t = Math.max(t, audio.currentTime);

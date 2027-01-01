@@ -1,4 +1,4 @@
-/* Family Altar | four living scenes. The people, angels and chains were sculpted in C++ (C++Intelligence);
+/* Family Altar | five living scenes. The people, angels and chains were sculpted in C++ (C++Intelligence);
    this lights and moves them.   createAltarScenes(canvas, packBytes, sheetImage, colourImage) -> { scenes, draw(name, t, w, h), gl } */
 window.createAltarScenes = async (canvas, bytes, sheet, colorSheet) => {
   const { M, S, mix, rng, pchip, unpack, context } = window.CI, pack = await unpack(bytes), R = context(canvas); if (!R) return null;
@@ -151,6 +151,27 @@ window.createAltarScenes = async (canvas, bytes, sheet, colorSheet) => {
       paint({ eye: [Math.sin(t * .18) * .5, e, mix(6.2, 7.6, up) * mix(1, .78, wide)], look: [0, mix(g, e + 1.6 + (g - e) * .6, wide), -9 * mix(.4, 1, up)], fov: mix(.90, .68, wide), sky: { ...hour('dusk', 'glory', .25 + .45 * up), sun: [.03, sy, -1], cloud: 1, rays: mix(.5, 1.35, up), glow: mix(.7, 1.0, up) }, land: { shape: L, lit: 1, fog: .010 }, who, dots }, t, W, H); } };
   })();
 
-  const scenes = { many, free, kingdom, thanks };
+  /* ---- 5. Revolution 2027: the family rises as giants, a wonder to their world ---- */
+  const giants = (() => {
+    const L = [5, 70, 190, 0], r = rng(2027), BEATS = [2.6, 4.2, 5.8], TOP = 10, kinds = ['man1', 'woman1', 'man2', 'woman2', 'woman3', 'elder', 'man1', 'woman1', 'boy', 'girl'], FAMILY = [['couple', 0, 0, .8], ['boy', -.02, .55, .36], ['girl', .66, .74, .36]];
+    const crowd = Array.from({ length: 300 }, (_, i) => { const a = i * 2.39996 + .9, q = 2.3 + 1.28 * Math.sqrt(i * 1.5), side = Math.cos(a), deep = Math.sin(a); return { x: side * q * 1.1 + (r() - .5) * .5, z: deep * q * 1.25 + (r() - .5) * .5, side, deep, n: kinds[Math.floor(r() * kinds.length)], m: 'lift' + (1 + Math.floor(r() * 3)), s: .94 + .1 * r(), flip: r() < .5 ? -1 : 1, u: r(), at: 4.4 + r() * 2.2 }; });
+    // Each surge lifts them higher: a quick rise that settles, three times over.
+    const size = (t) => BEATS.reduce((a, b, i) => a * Math.pow([1.9, 2.1, TOP / 3.99][i], 1 - Math.exp(-Math.max(0, t - b) * 3.1) * (1 + Math.max(0, t - b) * 3.1)), 1);
+    const back = pchip([[0, 8.2], [2.6, 7.6], [3.6, 13], [5.2, 26], [7.2, 46], [9, 50], [15, 53]]), tilt = pchip([[0, .03], [2.6, .05], [6.8, .105], [15, .12]]);
+    const shells = Array.from({ length: 11 }, (_, i) => ({ t: 6.7 + i * .56, x: (i % 2 ? 1 : -1) * (5 + r() * 13), y: 27 + r() * 15, c: [GOLD, WARM, [1, .36, .30], [.45, .66, 1]][i % 4], bits: Array.from({ length: 54 }, () => { const z = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - z * z); return [Math.cos(a) * q, z, Math.sin(a) * q, .75 + .25 * r()]; }) })), glow = Array.from({ length: 90 }, () => [r(), r(), r(), r()]);
+    return { len: 14, still: 9.15, beats: BEATS, counts: [[.3, '2026'], [2.6, '2027']], draw(t, W, H) {
+      const wide = S(.6, 1.4, W / H), k = size(t), D = back(t) * mix(1, .80, wide), ey = mix(1.45, 2.3, S(2.6, 7, t)), dawn = S(1.6, 7.4, t), who = [], dots = [], lines = []; let flash = 0, shake = 0;
+      for (const b of BEATS) { const s = t - b; if (s < 0) continue; flash += .17 * Math.exp(-s * 5); shake += .05 * Math.exp(-s * 4) * k ** .5;
+        // A ring of light runs out over the ground from their feet.
+        const q = 1.2 * k ** .4 + 26 * (1 - Math.exp(-s * 1.1)), v = Math.exp(-s * 1.9); if (v > .02) for (let i = 0; i < 150; i++) { const a = i / 150 * 6.283; dot(dots, Math.cos(a) * q, .34, Math.sin(a) * q, .34, v * .8, GOLD); } }
+      for (const [n, x, z, w] of FAMILY) who.push({ n, x: x * k, y: -.02, z: z * k, s: k, wide: w, lit: mix(.82, 1.12, dawn) });
+      for (const p of crowd) { if (p.z + p.deep * 8.26 > 46 * mix(1, .80, wide) - 10.5) continue; const room = 1.02 * (k - 1), x = p.x + p.side * room * 1.5, z = p.z + p.deep * room * .9, near = S(8.5, 10.5, D - z + 2.2 * S(2.6, 0, t)); if (near <= 0) continue; const y = height(L, x, z) - .02, up = S(0, .5, t - p.at), hop = .10 * Math.abs(Math.sin(t * 5 + p.u * 20)) * up, c = { x, y: y + hop, z, s: p.s, flip: p.flip, lit: mix(.7, 1, dawn) }; if (up < 1) who.push({ ...c, n: p.n, a: near * (1 - up) }); if (up > 0) who.push({ ...c, n: p.m, a: near * up }); }
+      for (const [a, b, c, d] of glow) { const u = wrap(b + t * (.10 + .12 * c), 1), on = S(2.6, 4, t); dot(dots, (a * 2 - 1) * 1.5 * k, u * 2.3 * k, (d - .3) * k, .05 * k ** .8, on * Math.sin(Math.PI * u) * .55); }
+      for (const f of shells) { const s = t - f.t; if (s < -.5 || s > 2.3) continue; if (s < 0) { const u = (s + .5) * 2; lines.push(f.x, mix(8, f.y - 3, u * .8), -34, .16, f.x, mix(8, f.y, u), -34, 0, ...WARM, 1.2); continue; } const q = 8.5 * (1 - Math.exp(-s * 2.5)), v = Math.exp(-s * 1.0) * S(2.3, 1.6, s); dot(dots, f.x, f.y, -34, 9, 1.1 * Math.exp(-s * 7), WARM); for (const [x, y, z, l] of f.bits) dot(dots, f.x + x * q * l, f.y + y * q * l - 1.5 * s * s, -34 + z * q * l, .95, v * 2.6, f.c); }
+      const sh = [Math.sin(t * 47) * shake, Math.cos(t * 41) * shake];
+      paint({ eye: [Math.sin(t * .2) * .03 * D + sh[0] * .4, ey + sh[1] * .25, D], look: [mix(.25, .1, dawn) * k ** .3, ey + tilt(t) * mix(1, .95, wide) * D, 0], fov: mix(.80, .66, wide), flash: Math.min(.5, flash), sky: { ...hour('deep', 'dawn', dawn), sun: [mix(.13, .15, dawn), mix(-.03, .17, dawn), -1], stars: 1.0 * (1 - S(2.4, 6, t)), cloud: .72, rays: mix(.1, .72, dawn), glow: mix(.55, .74, dawn) }, land: { shape: L, lit: mix(.5, 1, dawn), fog: .0036, gold: lin('#E2AC54') }, who, dots, lines }, t, W, H); } };
+  })();
+
+  const scenes = { many, free, kingdom, thanks, giants };
   return { scenes, gl, draw: (name, t, W = canvas.clientWidth, H = canvas.clientHeight) => scenes[name].draw(Math.max(0, Math.min(scenes[name].len + 4, t)), W, H) };
 };

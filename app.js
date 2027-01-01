@@ -4,7 +4,7 @@
    Everything written here (journal, prayer history) stays on this phone, in localStorage. */
 
 const STORE = 'familyaltar.v1';
-const BUILD = 17; // shown in Settings, so we can tell which version a phone has
+const BUILD = 18; // shown in Settings, so we can tell which version a phone has
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,7 +99,8 @@ function paintSky(el, d = new Date()) {
 function greeting(d = new Date()) {
   const h = d.getHours();
   const part = h < 5 ? 'Peace to you tonight' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Peace to you tonight';
-  return S.who ? `${part}, ${S.who}` : part;
+  const say = isNewYear(d) ? 'Happy New Year' : part;
+  return S.who ? `${say}, ${S.who}` : say;
 }
 
 /* ---------------- Helpers ---------------- */
@@ -116,7 +117,10 @@ function pageTop(title, { back, backLabel = 'Back', lede, right = '' } = {}) {
 /* ---------------- Opening scenes ---------------- */
 // Each tab opens with a living scene, drawn on the phone (scenes/). The words for Today come from the unlocked content.
 const SCENES = {
-  today: () => (C.word ? { id: 'many', title: 'Our prophetic word', verse: C.word.text, ref: C.word.ref } : null),
+  // For the first week of 2027 Today opens with the new year scene; after that, with our prophetic word.
+  today: () => (isNewYear() ? SCENES.year() : SCENES.word()),
+  year: () => ({ id: 'giants', title: 'Welcome to the Year of Revolution', verse: 'A year in which we rise as giants that will be a wonder to our world.', ref: 'Double Favour · Double Reward' }),
+  word: () => (C.word ? { id: 'many', title: 'Our prophetic word', verse: C.word.text, ref: C.word.ref } : null),
   pray: () => ({ id: 'free', title: 'Every chain of delay is broken', verse: 'He brought them out of darkness and the shadow of death, And broke their chains in pieces.', ref: 'Psalm 107:14 · NKJV' }),
   kingdom: () => ({ id: 'kingdom', title: 'The Kingdom is advancing', verse: 'And from the days of John the Baptist until now the kingdom of heaven suffereth violence, and the violent take it by force.', ref: 'Matthew 11:12 · KJV' }),
   thanks: () => ({ id: 'thanks', title: 'Your thanksgiving rises to heaven', verse: '“Your prayers and your alms have come up for a memorial before God.”', ref: 'Acts 10:4 · NKJV' }),
@@ -358,13 +362,13 @@ function completeTimer(id) {
 /* ---------------- The celebration when a prayer time ends ----------------
    Like an iMessage screen effect: gold sparks burst out, confetti falls through the screen,
    and the declaration rises in the middle. Tap anywhere to close it early. */
-function celebrate() {
+function celebrate(big = 'So shall it be', small = 'in Jesus’ name') {
   $('.splash')?.remove();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = document.createElement('div');
   el.className = 'splash'; el.setAttribute('role', 'status');
   el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="splash-text">
-    <p class="splash-big">So shall it be</p><p class="splash-small">in Jesus’ name</p></div>`;
+    <p class="splash-big">${esc(big)}</p><p class="splash-small">${esc(small)}</p></div>`;
   document.body.append(el);
   const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 550); };
   el.onclick = close;
@@ -448,6 +452,24 @@ function christmasCard(d = new Date()) {
   </section>`;
 }
 
+/* ---------------- 2027: the Year of Revolution ----------------
+   At the top of Today through January, then further down the page for the rest of the year. */
+const isYear = (d = new Date()) => d.getFullYear() === 2027;
+const isNewYear = (d = new Date()) => isYear(d) && d.getMonth() === 0 && d.getDate() <= 7;
+const yearOnTop = (d = new Date()) => isYear(d) && d.getMonth() === 0;
+function yearCard() {
+  return `<section class="card year" aria-label="2027, the Year of Revolution">
+    <div class="word-img"><img src="scenes/giants.webp" alt="" width="1080" height="800">${sceneButton('year', 'Watch the scene: 2027, the Year of Revolution')}</div>
+    <p class="eyebrow">${yearOnTop() ? 'Happy New Year' : 'Our year'}</p>
+    <h2 class="year-title">2027, the Year of Revolution</h2>
+    <div class="say"><p class="say-who">Caller</p><p>“Praise God! Revolution 2027 is here. My year of things never heard or seen in the name of Jesus Christ.”</p></div>
+    <div class="say reply"><p class="say-who">Response</p><p>“A supernatural turnaround is the portion of everyone as we continue to walk in the covenant of Scriptures all through the year and beyond. Amen.”</p></div>
+    <button class="btn primary block" id="yearAmen">Amen!</button>
+    <p class="year-rise">A year in which we rise as giants that will be a wonder to our world.</p>
+    <p class="year-double"><span>Double Favour</span><span>Double Reward</span></p>
+  </section>`;
+}
+
 // Today's kingdom points: the next one to pray, and how many are done.
 function kingdomTodayCard(done) {
   if (!K()) return '';
@@ -486,10 +508,12 @@ function viewToday(v) {
     <div class="page">
       ${updateBanner()}
       ${festive ? christmasCard() : ''}
-      ${C.word ? `<section class="card word word-pic"><div class="word-img"><img src="scenes/many.webp" alt="" width="1080" height="800">${sceneButton('today', 'Watch the opening scene: Our prophetic word')}</div><p class="eyebrow">Our prophetic word</p>
+      ${yearOnTop() ? yearCard() : ''}
+      ${C.word ? `<section class="card word word-pic"><div class="word-img"><img src="scenes/many.webp" alt="" width="1080" height="800">${sceneButton('word', 'Watch the opening scene: Our prophetic word')}</div><p class="eyebrow">Our prophetic word</p>
         <p class="word-text">“${esc(C.word.text)}”</p><p class="ref">${esc(C.word.ref)}</p></section>` : ''}
       ${C.statement?.text ? `<section class="card word"><p class="eyebrow">Our declaration</p>
         <p class="word-text">${esc(C.statement.text)}</p></section>` : ''}
+      ${isYear() && !yearOnTop() ? yearCard() : ''}
       <section class="card next"><p class="eyebrow">Today · ${n} of ${all.length} prayed</p>
         <div class="dots" aria-hidden="true">${all.map((p) => `<i${done.has(p.id) ? ' class="on"' : ''}></i>`).join('')}</div>
         ${next ? `<span class="pref">${esc(next.tag || next.ref || 'My prayer')}</span><h2 class="h2">${esc(next.title)}</h2>
@@ -505,6 +529,7 @@ function viewToday(v) {
       <a class="btn block" href="#/journal/new">Write in the journal</a>
       <p class="tally">${total ? `On this phone you have prayed ${total} ${total === 1 ? 'time' : 'times'} over ${days} ${days === 1 ? 'day' : 'days'}.` : `Each ${PRAY_MIN} minutes you pray will be counted here.`}</p>
     </div>`;
+  if ($('#yearAmen')) $('#yearAmen').onclick = () => { celebrate('Amen!', 'Revolution 2027 is here'); if (S.sceneSound !== false) chime(); };
   paintSky($('#sky'));
   timers.push(setInterval(() => $('#sky') && paintSky($('#sky')), 60e3));
   bindUpdate(v);
